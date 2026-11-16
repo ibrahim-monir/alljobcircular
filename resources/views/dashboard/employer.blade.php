@@ -1,0 +1,89 @@
+@extends('layouts.app')
+@section('title', __('Recruiter Dashboard').' | All Job Circular')
+@section('content')
+<div class="container mx-auto px-4 py-10">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="text-sm font-bold uppercase tracking-wide text-blue-700">{{ __('Recruiter workspace') }}</p>
+            <h1 class="mt-1 text-3xl font-black">{{ __('Recruiter Dashboard') }}</h1>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('profile.edit') }}" class="rounded-lg border bg-white px-4 py-3 font-semibold">{{ __('Company Profile') }}</a>
+            <a href="{{ route('jobs.create') }}" class="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white">+ {{ __('Post a Job') }}</a>
+        </div>
+    </div>
+
+    <div class="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        @foreach([['Your Jobs', $stats['jobs']], ['Published', $stats['published']], ['Pending Review', $stats['pending']], ['Applications', $stats['applications']]] as [$label, $value])
+            <div class="rounded-xl border bg-white p-5">
+                <p class="text-sm text-slate-500">{{ __($label) }}</p>
+                <p class="mt-2 text-3xl font-black">{{ $value }}</p>
+            </div>
+        @endforeach
+    </div>
+
+    <div class="mt-8 space-y-5">
+        @forelse($jobs as $job)
+            <section class="overflow-hidden rounded-2xl border bg-white">
+                <div class="flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h2 class="text-xl font-bold">{{ $job->title }}</h2>
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-sm">{{ __(ucfirst($job->status)) }}</span>
+                        </div>
+                        <p class="mt-1 text-sm text-slate-500">{{ $job->company_name }} · {{ $job->location }}</p>
+                        <p class="mt-2 text-sm"><b>{{ $job->applications_count }}</b> {{ __('application(s)') }} · {{ __('Deadline:') }} {{ $job->deadline?->translatedFormat('d M Y') ?? __('Not set') }}</p>
+                    </div>
+                    <div class="flex shrink-0 flex-wrap gap-2">
+                        @if($job->status === 'published')
+                            <a href="{{ route('jobs.show', $job) }}" class="rounded-lg border px-4 py-2 text-blue-700">{{ __('View Listing') }}</a>
+                        @endif
+                        <a href="{{ route('jobs.edit', $job) }}" class="rounded-lg border px-4 py-2">{{ __('Edit') }}</a>
+                        <form method="POST" action="{{ route('jobs.destroy', $job) }}" onsubmit="return confirm(@js(__('Delete this job and its applications?')))">
+                            @csrf @method('DELETE')
+                            <button class="rounded-lg border border-red-300 px-4 py-2 text-red-700">{{ __('Delete') }}</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="p-5">
+                    <h3 class="font-bold">{{ __('Applicants') }}</h3>
+                    @forelse($job->applications as $application)
+                        <div class="mt-4 grid gap-4 rounded-xl border p-4 lg:grid-cols-[1fr_auto] lg:items-center">
+                            <div>
+                                <p class="font-semibold">{{ $application->candidate?->name ?? __('Candidate') }}</p>
+                                <p class="text-sm text-slate-500">{{ $application->candidate?->email }}@if($application->candidate?->phone) · {{ $application->candidate->phone }}@endif</p>
+                                @if($application->cover_letter)
+                                    <p class="mt-2 whitespace-pre-line text-sm">{{ $application->cover_letter }}</p>
+                                @endif
+                                @if($application->candidate?->cv_path)
+                                    <a href="{{ route('cv.download', $application->candidate) }}" class="mt-2 inline-block text-sm font-semibold text-blue-700">{{ __('Download CV') }}</a>
+                                @else
+                                    <p class="mt-2 text-sm text-slate-500">{{ __('CV not uploaded') }}</p>
+                                @endif
+                            </div>
+                            <form method="POST" action="{{ route('applications.status', $application) }}" class="flex flex-wrap gap-2">
+                                @csrf @method('PATCH')
+                                <select name="status" class="rounded-lg border p-2">
+                                    @foreach(['submitted', 'reviewing', 'shortlisted', 'rejected', 'selected'] as $status)
+                                        <option value="{{ $status }}" @selected($application->status === $status)>{{ __(ucfirst($status)) }}</option>
+                                    @endforeach
+                                </select>
+                                <button class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white">{{ __('Update') }}</button>
+                            </form>
+                        </div>
+                    @empty
+                        <p class="mt-2 text-sm text-slate-500">{{ __('No applications received for this job yet.') }}</p>
+                    @endforelse
+                </div>
+            </section>
+        @empty
+            <div class="rounded-2xl border bg-white p-8 text-center">
+                <h2 class="text-xl font-bold">{{ __('No job posts yet') }}</h2>
+                <p class="mt-2 text-slate-500">{{ __('Post your first opening to start receiving applications.') }}</p>
+                <a href="{{ route('jobs.create') }}" class="mt-4 inline-block rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white">{{ __('Post a Job') }}</a>
+            </div>
+        @endforelse
+    </div>
+</div>
+@endsection

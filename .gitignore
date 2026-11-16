@@ -1,0 +1,17 @@
+/.env
+/.env.*
+!/.env.example
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/public/storage
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+/storage/*
+!/storage/**/
+!/storage/**/*.gitignore
+/.phpunit.result.cache
+/coverage/
+/database/*.sqlite
+/database/*.sqlite-*
