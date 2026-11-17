@@ -12,11 +12,11 @@
         <p class="text-sm text-slate-500">{{ $jobs->total() }} {{ __('active job(s)') }}</p>
     </section>
     <h2 class="mt-8 text-2xl font-bold">{{ __('Open Positions') }}</h2>
-    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         @forelse($jobs as $job)
-            @include('jobs.card', ['job' => $job])
+            @include('jobs.card', ['job' => $job, 'savedJobIds' => $savedJobIds])
         @empty
-            <p class="rounded-xl border bg-white p-6 text-slate-500">{{ __('No active openings right now.') }}</p>
+            <p class="rounded-xl border bg-white p-6 text-slate-500 sm:col-span-2 lg:col-span-3">{{ __('No active openings right now.') }}</p>
         @endforelse
     </div>
     <div class="mt-8">{{ $jobs->links() }}</div>

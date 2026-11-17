@@ -43,6 +43,50 @@
     </section>
 
     <section class="mt-8">
+        <div class="mb-3">
+            <h2 class="text-xl font-bold">{{ __('Hiring Invitations') }}</h2>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Review and respond to invitations from employers.') }}</p>
+        </div>
+        <div class="divide-y overflow-hidden rounded-2xl border bg-white">
+            @forelse($hiringInvitations as $invitation)
+                <div class="flex flex-col gap-4 p-5 lg:flex-row lg:items-start lg:justify-between">
+                    <div>
+                        <p class="font-bold">{{ $invitation->employer->company_name ?: $invitation->employer->name }}</p>
+                        <p class="mt-1 text-sm text-slate-500">{{ __('Received') }} {{ $invitation->created_at->translatedFormat('d M Y') }}</p>
+                        @if($invitation->message)
+                            <p class="mt-3 whitespace-pre-line text-sm">{{ $invitation->message }}</p>
+                        @endif
+                        @if($invitation->status === 'accepted')
+                            <p class="mt-3 text-sm text-slate-700">
+                                <span class="font-semibold">{{ __('Employer email:') }}</span> {{ $invitation->employer->email }}
+                                @if($invitation->employer->phone) · <span class="font-semibold">{{ __('Phone:') }}</span> {{ $invitation->employer->phone }}@endif
+                            </p>
+                        @endif
+                    </div>
+                    @if($invitation->status === 'pending')
+                        <div class="flex shrink-0 gap-2">
+                            <form method="POST" action="{{ route('hiring-invitations.respond', $invitation) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="status" value="accepted">
+                                <button class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white">{{ __('Accept') }}</button>
+                            </form>
+                            <form method="POST" action="{{ route('hiring-invitations.respond', $invitation) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="status" value="declined">
+                                <button class="rounded-lg border px-4 py-2 font-semibold text-slate-700">{{ __('Decline') }}</button>
+                            </form>
+                        </div>
+                    @else
+                        <span class="w-fit rounded-full px-3 py-1 text-sm font-semibold {{ $invitation->status === 'accepted' ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-700' }}">{{ __(ucfirst($invitation->status)) }}</span>
+                    @endif
+                </div>
+            @empty
+                <p class="p-5 text-sm text-slate-500">{{ __('You do not have any hiring invitations yet.') }}</p>
+            @endforelse
+        </div>
+    </section>
+
+    <section class="mt-8">
         <div class="mb-3 flex items-end justify-between">
             <div><h2 class="text-xl font-bold">{{ __('My Applications') }}</h2><p class="mt-1 text-sm text-slate-500">{{ __('Track the latest status of your applications.') }}</p></div>
         </div>
@@ -73,23 +117,11 @@
         <div class="mb-3 flex items-end justify-between">
             <div><h2 class="text-xl font-bold">{{ __('Saved Jobs') }}</h2><p class="mt-1 text-sm text-slate-500">{{ __('Jobs you bookmarked for later.') }}</p></div>
         </div>
-        <div class="divide-y overflow-hidden rounded-2xl border bg-white">
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             @forelse($savedJobs as $job)
-                <div class="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <a href="{{ route('jobs.show', $job) }}" class="font-bold text-blue-700">{{ $job->title }}</a>
-                        <p class="mt-1 text-sm text-slate-500">{{ $job->company_name }} · {{ $job->location }}</p>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <a href="{{ route('jobs.show', $job) }}" class="font-semibold text-blue-700">{{ __('View Job') }}</a>
-                        <form method="POST" action="{{ route('jobs.unsave', $job) }}">
-                            @csrf @method('DELETE')
-                            <button class="rounded-lg border px-3 py-2 text-sm text-slate-600">{{ __('Remove') }}</button>
-                        </form>
-                    </div>
-                </div>
+                @include('jobs.card', ['job' => $job, 'savedJobIds' => $savedJobIds])
             @empty
-                <div class="p-6 text-center">
+                <div class="rounded-xl border bg-white p-6 text-center sm:col-span-2 lg:col-span-3">
                     <p class="text-slate-500">{{ __('You have not saved any jobs yet.') }}</p>
                     <a href="{{ route('jobs.index') }}" class="mt-3 inline-block font-semibold text-blue-700">{{ __('Explore jobs') }} →</a>
                 </div>

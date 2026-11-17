@@ -16,8 +16,23 @@ class JobController extends Controller
     public function home()
     {
         $jobs = Job::published()->latest()->take(8)->get();
-        $featured = Job::published()->where('featured', true)->latest()->take(4)->get();
-        $categories = Job::published()->select('category')->distinct()->orderBy('category')->take(8)->pluck('category');
+        $featured = Job::published()->where('featured', true)->latest()->take(6)->get();
+        $savedJobIds = [];
+        if (auth()->check() && auth()->user()->role === 'job_seeker') {
+            $listedJobIds = $jobs->modelKeys();
+            $listedJobIds = array_values(array_unique(array_merge($listedJobIds, $featured->modelKeys())));
+            $savedJobIds = auth()->user()->savedJobs()
+                ->whereIn('jobs.id', $listedJobIds)
+                ->pluck('jobs.id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        }
+        $categoryCounts = Job::published()
+            ->selectRaw('category, count(*) as jobs_count')
+            ->groupBy('category')
+            ->orderBy('category')
+            ->get();
+        $categories = $categoryCounts->pluck('category');
         $companies = User::where('role', 'employer')
             ->where('is_active', true)
             ->whereHas('jobs', fn ($query) => $query->published())
@@ -39,7 +54,7 @@ class JobController extends Controller
         $homeInlineAds = Advertisement::activeAt('home_inline')->orderBy('id')->take(2)->get();
         $settings = SiteSetting::current();
 
-        return view('home', compact('jobs', 'featured', 'categories', 'companies', 'stats', 'homeTopAds', 'homeInlineAds', 'settings'));
+        return view('home', compact('jobs', 'featured', 'savedJobIds', 'categories', 'categoryCounts', 'companies', 'stats', 'homeTopAds', 'homeInlineAds', 'settings'));
     }
 
     public function index(Request $request)
@@ -117,10 +132,18 @@ class JobController extends Controller
         };
 
         $jobs = $query->paginate(12)->withQueryString();
+        $savedJobIds = [];
+        if ($request->user()?->role === 'job_seeker') {
+            $savedJobIds = $request->user()->savedJobs()
+                ->whereIn('jobs.id', $jobs->getCollection()->modelKeys())
+                ->pluck('jobs.id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        }
         $categories = JobCategory::orderBy('name')->pluck('name');
         $jobInlineAds = Advertisement::activeAt('jobs_inline')->orderBy('id')->take(1)->get();
 
-        return view('jobs.index', compact('jobs', 'categories', 'jobInlineAds'));
+        return view('jobs.index', compact('jobs', 'categories', 'jobInlineAds', 'savedJobIds'));
     }
 
     public function show(Job $job)

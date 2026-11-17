@@ -19,7 +19,7 @@
  </form>
 @include('ads.banners', ['ads' => $jobInlineAds])
 <p class="mt-5 inline-flex rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">{{ $jobs->total() }} {{ __('jobs found') }}</p>
-<div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">@forelse($jobs as $job) @include('jobs.card',['job'=>$job]) @empty <p class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-slate-500 sm:col-span-2 lg:col-span-4">{{ __('Your search did not match any jobs.') }}</p> @endforelse</div>
+<div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">@forelse($jobs as $job) @include('jobs.card',['job'=>$job,'savedJobIds'=>$savedJobIds]) @empty <p class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-slate-500 sm:col-span-2 lg:col-span-3">{{ __('Your search did not match any jobs.') }}</p> @endforelse</div>
 <div class="mt-8">{{ $jobs->links() }}</div>
 </div>
 @endsection

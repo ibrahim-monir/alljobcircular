@@ -11,8 +11,8 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->session()->get('locale', config('app.locale', 'bn'));
-        $locale = in_array($locale, ['bn', 'en'], true) ? $locale : 'bn';
+        $locale = $request->session()->get('locale', config('app.locale', 'en'));
+        $locale = in_array($locale, ['bn', 'en'], true) ? $locale : 'en';
 
         App::setLocale($locale);
         \Illuminate\Support\Carbon::setLocale($locale);

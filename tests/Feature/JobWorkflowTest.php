@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\Application;
+use App\Models\HiringInvitation;
 use App\Models\Article;
 use App\Models\ContactMessage;
 use App\Models\JobCategory;
@@ -17,6 +18,8 @@ use App\Mail\NewsletterConfirmationMail;
 use App\Mail\CandidateApplicationConfirmationMail;
 use App\Mail\CandidateApplicationStatusMail;
 use App\Mail\EmployerApplicationReceivedMail;
+use App\Mail\HiringInvitationMail;
+use App\Mail\HiringInvitationResponseMail;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -66,6 +69,393 @@ class JobWorkflowTest extends TestCase
             ->assertSee($matchingJob->title)
             ->assertDontSee('Expired Analyst Position')
             ->assertDontSee('Pending Analyst Position');
+    }
+
+    public function test_featured_home_cards_let_job_seekers_save_and_unsave_jobs(): void
+    {
+        $employer = $this->createEmployer();
+        $job = $this->createJob($employer, ['featured' => true]);
+        $jobSeeker = User::create([
+            'name' => 'Test Job Seeker',
+            'email' => Str::uuid().'@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+        ]);
+
+        $this->actingAs($jobSeeker)->get(route('home'))
+            ->assertOk()
+            ->assertSee(route('jobs.save', $job), false)
+            ->assertSee(__('Save Job'));
+
+        $jobSeeker->savedJobs()->attach($job);
+
+        $this->actingAs($jobSeeker)->get(route('home'))
+            ->assertOk()
+            ->assertSee(route('jobs.unsave', $job), false)
+            ->assertSee(__('Remove saved job'))
+            ->assertSee('name="_method" value="DELETE"', false);
+    }
+
+    public function test_job_listings_across_the_site_use_featured_cards_and_preserve_saved_state(): void
+    {
+        $employer = $this->createEmployer();
+        $job = $this->createJob($employer, [
+            'title' => 'Unified Listing Card Position',
+            'featured' => false,
+        ]);
+        $jobSeeker = User::create([
+            'name' => 'Unified Card Candidate',
+            'email' => 'unified-card-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+        ]);
+        $jobSeeker->forceFill(['email_verified_at' => now()])->save();
+        $jobSeeker->savedJobs()->attach($job);
+
+        $this->actingAs($jobSeeker)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('group flex min-h-36', false)
+            ->assertSee(route('jobs.unsave', $job), false);
+
+        $this->get(route('jobs.index'))
+            ->assertOk()
+            ->assertSee('group flex min-h-36', false)
+            ->assertSee(route('jobs.unsave', $job), false);
+
+        $this->get(route('companies.show', $employer))
+            ->assertOk()
+            ->assertSee('group flex min-h-36', false)
+            ->assertSee(route('jobs.unsave', $job), false);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('group flex min-h-36', false)
+            ->assertSee(route('jobs.unsave', $job), false);
+    }
+
+    public function test_job_seekers_must_opt_in_to_the_employer_directory(): void
+    {
+        $employer = $this->createEmployer();
+        $visibleCandidate = User::create([
+            'name' => 'Visible Candidate',
+            'email' => 'visible-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+            'phone' => '01700000001',
+            'cv_path' => 'private-candidate-cv.pdf',
+            'skills' => 'Laravel, PHP',
+            'education' => 'Computer Science',
+            'work_experience' => 'Backend developer',
+            'is_profile_visible_to_employers' => true,
+        ]);
+        $visibleCandidate->forceFill(['email_verified_at' => now()])->save();
+
+        $privateCandidate = User::create([
+            'name' => 'Private Candidate',
+            'email' => 'private-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+            'skills' => 'Laravel',
+            'is_profile_visible_to_employers' => false,
+        ]);
+        $privateCandidate->forceFill(['email_verified_at' => now()])->save();
+
+        User::create([
+            'name' => 'Unverified Candidate',
+            'email' => 'unverified-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+            'skills' => 'Laravel',
+            'is_profile_visible_to_employers' => true,
+        ]);
+
+        $this->actingAs($employer)
+            ->get(route('job-seekers.index', ['skills' => 'Laravel']))
+            ->assertOk()
+            ->assertSee('Visible Candidate')
+            ->assertSee('Laravel, PHP')
+            ->assertSee(route('job-seekers.show', $visibleCandidate), false)
+            ->assertSee('View Profile')
+            ->assertSee(route('job-seekers.index'), false)
+            ->assertDontSee('Private Candidate')
+            ->assertDontSee('Unverified Candidate')
+            ->assertDontSee('visible-candidate@example.test')
+            ->assertDontSee('01700000001')
+            ->assertDontSee('private-candidate-cv.pdf');
+        $this->post(route('job-seekers.invite', $privateCandidate))
+            ->assertNotFound();
+        $this->assertDatabaseCount('hiring_invitations', 0);
+
+        $jobSeeker = User::create([
+            'name' => 'Unauthorized Candidate',
+            'email' => 'unauthorized-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+        ]);
+        $jobSeeker->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($jobSeeker)
+            ->get(route('job-seekers.index'))
+            ->assertOk()
+            ->assertDontSee('Visible Candidate');
+    }
+
+    public function test_employer_candidate_profile_shares_contact_only_after_their_own_invitation_is_accepted(): void
+    {
+        $employer = $this->createEmployer();
+        $candidate = User::create([
+            'name' => 'Profile Detail Candidate',
+            'email' => 'profile-detail-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+            'phone' => '01700000004',
+            'skills' => 'Laravel and API development',
+            'education' => 'BSc in Computer Science',
+            'work_experience' => 'Backend engineer with four years of experience.',
+            'is_profile_visible_to_employers' => true,
+        ]);
+        $candidate->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($employer)
+            ->get(route('job-seekers.show', $candidate))
+            ->assertOk()
+            ->assertSee($candidate->name)
+            ->assertSee($candidate->skills)
+            ->assertSee($candidate->education)
+            ->assertSee($candidate->work_experience)
+            ->assertSee('Send Hiring Invitation')
+            ->assertDontSee($candidate->email)
+            ->assertDontSee($candidate->phone);
+
+        $invitation = HiringInvitation::create([
+            'employer_id' => $employer->id,
+            'candidate_id' => $candidate->id,
+            'status' => 'pending',
+        ]);
+
+        $this->get(route('job-seekers.show', $candidate))
+            ->assertOk()
+            ->assertSee('waiting for the candidate to respond')
+            ->assertDontSee($candidate->email)
+            ->assertDontSee($candidate->phone);
+
+        $invitation->update(['status' => 'accepted', 'responded_at' => now()]);
+        $this->get(route('job-seekers.show', $candidate))
+            ->assertOk()
+            ->assertSee($candidate->email)
+            ->assertSee($candidate->phone);
+
+        $anotherEmployer = $this->createEmployer();
+        $this->actingAs($anotherEmployer)
+            ->get(route('job-seekers.show', $candidate))
+            ->assertOk()
+            ->assertDontSee($candidate->email)
+            ->assertDontSee($candidate->phone);
+
+        $candidate->update(['is_profile_visible_to_employers' => false]);
+        $this->get(route('job-seekers.show', $candidate))->assertNotFound();
+    }
+
+    public function test_public_candidate_directory_and_profiles_require_separate_public_consent(): void
+    {
+        $publicCandidate = User::create([
+            'name' => 'Public Demo Candidate',
+            'email' => 'public-demo-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+            'phone' => '01700000005',
+            'skills' => 'Public profile skill set',
+            'education' => 'Public profile education',
+            'work_experience' => 'Public profile experience',
+            'is_profile_public' => true,
+        ]);
+        $publicCandidate->forceFill(['email_verified_at' => now()])->save();
+
+        $employerOnlyCandidate = User::create([
+            'name' => 'Employer Only Candidate',
+            'email' => 'employer-only-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+            'skills' => 'Private employer skill set',
+            'is_profile_visible_to_employers' => true,
+            'is_profile_public' => false,
+        ]);
+        $employerOnlyCandidate->forceFill(['email_verified_at' => now()])->save();
+
+        $this->get(route('job-seekers.index'))
+            ->assertOk()
+            ->assertSee($publicCandidate->name)
+            ->assertSee(route('job-seekers.show', $publicCandidate), false)
+            ->assertDontSee($employerOnlyCandidate->name)
+            ->assertDontSee($publicCandidate->email)
+            ->assertDontSee($publicCandidate->phone);
+
+        $this->get(route('job-seekers.show', $publicCandidate))
+            ->assertOk()
+            ->assertSee($publicCandidate->skills)
+            ->assertSee($publicCandidate->education)
+            ->assertSee($publicCandidate->work_experience)
+            ->assertDontSee($publicCandidate->email)
+            ->assertDontSee($publicCandidate->phone);
+
+        $this->get(route('job-seekers.show', $employerOnlyCandidate))->assertNotFound();
+
+        $employer = $this->createEmployer();
+        $this->actingAs($employer)
+            ->get(route('job-seekers.index'))
+            ->assertSee($publicCandidate->name)
+            ->assertSee($employerOnlyCandidate->name);
+    }
+
+    public function test_job_seeker_profile_can_enable_and_disable_directory_visibility(): void
+    {
+        $jobSeeker = User::create([
+            'name' => 'Profile Candidate',
+            'email' => 'profile-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+            'is_profile_visible_to_employers' => true,
+        ]);
+        $jobSeeker->forceFill(['email_verified_at' => now()])->save();
+        $profile = [
+            'name' => $jobSeeker->name,
+            'email' => $jobSeeker->email,
+            'phone' => '',
+            'education' => '',
+            'work_experience' => '',
+            'skills' => '',
+        ];
+
+        $this->actingAs($jobSeeker)
+            ->put(route('profile.update'), $profile)
+            ->assertRedirect();
+        $this->assertFalse($jobSeeker->fresh()->is_profile_visible_to_employers);
+        $this->assertFalse($jobSeeker->fresh()->is_profile_public);
+
+        $this->put(route('profile.update'), $profile + ['is_profile_visible_to_employers' => '1'])
+            ->assertRedirect();
+        $this->assertTrue($jobSeeker->fresh()->is_profile_visible_to_employers);
+        $this->assertFalse($jobSeeker->fresh()->is_profile_public);
+
+        $this->put(route('profile.update'), $profile + [
+            'is_profile_visible_to_employers' => '1',
+            'is_profile_public' => '1',
+        ])->assertRedirect();
+        $this->assertTrue($jobSeeker->fresh()->is_profile_public);
+    }
+
+    public function test_hiring_invitations_require_candidate_response_and_revoke_contact_access_when_opt_out(): void
+    {
+        Mail::fake();
+        $employer = $this->createEmployer();
+        $employer->update(['company_name' => 'Hiring Company', 'phone' => '01700000002']);
+        $candidate = User::create([
+            'name' => 'Invitation Candidate',
+            'email' => 'invitation-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+            'phone' => '01700000003',
+            'is_profile_visible_to_employers' => true,
+        ]);
+        $candidate->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($employer)
+            ->post(route('job-seekers.invite', $candidate), ['message' => 'Let us discuss the role.'])
+            ->assertRedirect()
+            ->assertSessionHas('success', __('Hiring invitation sent.'));
+
+        $invitation = HiringInvitation::firstOrFail();
+        $this->assertSame('pending', $invitation->status);
+        $this->assertSame('Let us discuss the role.', $invitation->message);
+        Mail::assertSent(HiringInvitationMail::class, fn ($mail) => $mail->hasTo($candidate->email));
+
+        $this->actingAs($employer)
+            ->post(route('job-seekers.invite', $candidate))
+            ->assertSessionHasErrors('invitation');
+
+        $this->actingAs($employer)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee($candidate->email)
+            ->assertDontSee($candidate->phone);
+
+        $this->actingAs($candidate)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Let us discuss the role.')
+            ->assertSee(route('hiring-invitations.respond', $invitation), false)
+            ->assertSee(route('companies.index'), false)
+            ->assertSee(route('job-seekers.index'), false)
+            ->assertSee('Accept');
+
+        $otherCandidate = User::create([
+            'name' => 'Other Candidate',
+            'email' => 'other-candidate@example.test',
+            'password' => 'Password123!',
+            'role' => 'job_seeker',
+        ]);
+        $otherCandidate->forceFill(['email_verified_at' => now()])->save();
+        $this->actingAs($otherCandidate)
+            ->patch(route('hiring-invitations.respond', $invitation), ['status' => 'accepted'])
+            ->assertForbidden();
+
+        $this->actingAs($candidate)
+            ->patch(route('hiring-invitations.respond', $invitation), ['status' => 'accepted'])
+            ->assertRedirect()
+            ->assertSessionHas('success', __('Hiring invitation accepted.'));
+
+        $this->assertDatabaseHas('hiring_invitations', [
+            'id' => $invitation->id,
+            'status' => 'accepted',
+        ]);
+        Mail::assertSent(HiringInvitationResponseMail::class, fn ($mail) => $mail->hasTo($employer->email));
+
+        $this->actingAs($employer)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee($candidate->email)
+            ->assertSee($candidate->phone);
+
+        $candidate->update(['is_profile_visible_to_employers' => false]);
+        $this->actingAs($employer)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee($candidate->email)
+            ->assertDontSee($candidate->phone);
+    }
+
+    public function test_job_detail_page_displays_overview_application_and_company_sections(): void
+    {
+        $employer = $this->createEmployer();
+        $job = $this->createJob($employer, [
+            'title' => 'Product Designer',
+            'requirements' => 'Portfolio required.',
+            'responsibilities' => 'Work with the product team.',
+            'benefits' => 'Health coverage.',
+            'education' => 'Bachelor degree',
+            'experience' => '2 years',
+            'vacancies' => 2,
+        ]);
+
+        $this->get(route('jobs.show', $job))
+            ->assertOk()
+            ->assertSee('<html lang="en">', false)
+            ->assertSee($job->title)
+            ->assertSee('Job Overview')
+            ->assertSee('Portfolio required.')
+            ->assertSee('Work with the product team.')
+            ->assertSee('Health coverage.')
+            ->assertSee('Apply for this job')
+            ->assertSee(route('companies.show', $employer), false);
+    }
+
+    public function test_english_is_the_default_language_for_new_visitors(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('<html lang="en">', false)
+            ->assertSee('Find jobs');
     }
 
     public function test_employer_can_edit_own_job_but_not_another_employers_job(): void

@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', __('Company Directory').' | All Job Circular')
+@section('title', __('Employer Directory').' | All Job Circular')
 @section('content')
 <div class="container mx-auto px-4 py-10">
-    <h1 class="text-3xl font-black">{{ __('Company Directory') }}</h1>
+    <h1 class="text-3xl font-black">{{ __('Employer Directory') }}</h1>
     <p class="mt-2 text-slate-500">{{ __('Explore employers with active job listings.') }}</p>
     <form class="mt-6 flex gap-2 rounded-2xl border bg-white p-3">
         <input name="q" value="{{ request('q') }}" placeholder="{{ __('Search companies') }}" class="min-w-0 flex-1 rounded-lg border p-3">

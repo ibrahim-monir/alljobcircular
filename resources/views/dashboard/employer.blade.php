@@ -9,6 +9,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('profile.edit') }}" class="rounded-lg border bg-white px-4 py-3 font-semibold">{{ __('Company Profile') }}</a>
+            <a href="{{ route('job-seekers.index') }}" class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 font-semibold text-blue-800">{{ __('Find Job Seekers') }}</a>
             <a href="{{ route('jobs.create') }}" class="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white">+ {{ __('Post a Job') }}</a>
         </div>
     </div>
@@ -21,6 +22,40 @@
             </div>
         @endforeach
     </div>
+
+    <section class="mt-8 rounded-2xl border bg-white p-5 sm:p-6">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-bold">{{ __('Hiring Invitations') }}</h2>
+                <p class="mt-1 text-sm text-slate-500">{{ __('Track candidates who accepted or declined your invitations.') }}</p>
+            </div>
+            <a href="{{ route('job-seekers.index') }}" class="font-semibold text-blue-700">{{ __('Browse Job Seekers') }} →</a>
+        </div>
+        <div class="mt-4 divide-y rounded-xl border">
+            @forelse($hiringInvitations as $invitation)
+                <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <p class="font-semibold">{{ $invitation->candidate->name }}</p>
+                        <p class="mt-1 text-sm text-slate-500">{{ __('Sent') }} {{ $invitation->created_at->translatedFormat('d M Y') }}</p>
+                        @if($invitation->message)
+                            <p class="mt-2 whitespace-pre-line text-sm">{{ $invitation->message }}</p>
+                        @endif
+                        @if($invitation->status === 'accepted' && $invitation->candidate->is_profile_visible_to_employers && $invitation->candidate->is_active && $invitation->candidate->email_verified_at)
+                            <p class="mt-2 text-sm text-slate-700">
+                                <span class="font-semibold">{{ __('Email:') }}</span> {{ $invitation->candidate->email }}
+                                @if($invitation->candidate->phone) · <span class="font-semibold">{{ __('Phone:') }}</span> {{ $invitation->candidate->phone }}@endif
+                            </p>
+                        @elseif($invitation->status === 'accepted')
+                            <p class="mt-2 text-sm text-slate-500">{{ __('The candidate is no longer sharing contact details.') }}</p>
+                        @endif
+                    </div>
+                    <span class="w-fit rounded-full px-3 py-1 text-sm font-semibold {{ $invitation->status === 'accepted' ? 'bg-green-100 text-green-800' : ($invitation->status === 'declined' ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-800') }}">{{ __(ucfirst($invitation->status)) }}</span>
+                </div>
+            @empty
+                <p class="p-5 text-sm text-slate-500">{{ __('You have not sent any hiring invitations yet.') }}</p>
+            @endforelse
+        </div>
+    </section>
 
     <div class="mt-8 space-y-5">
         @forelse($jobs as $job)

@@ -39,6 +39,8 @@ class ProfileController extends Controller
                 'skills' => 'nullable|string|max:5000',
                 'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             ]);
+            $data['is_profile_visible_to_employers'] = $request->boolean('is_profile_visible_to_employers');
+            $data['is_profile_public'] = $request->boolean('is_profile_public');
         }
 
         $oldFiles = [];

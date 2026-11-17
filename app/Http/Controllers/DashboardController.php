@@ -5,6 +5,7 @@ use App\Models\Job;
 use App\Models\User;
 use App\Models\Application;
 use App\Models\ContactMessage;
+use App\Models\HiringInvitation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 class DashboardController extends Controller {
@@ -36,6 +37,10 @@ class DashboardController extends Controller {
                 ->with(['applications.candidate'])
                 ->latest()
                 ->get();
+            $hiringInvitations = HiringInvitation::with('candidate')
+                ->where('employer_id', $user->id)
+                ->latest()
+                ->get();
             $stats = [
                 'jobs' => $jobs->count(),
                 'published' => $jobs->where('status', 'published')->count(),
@@ -43,14 +48,19 @@ class DashboardController extends Controller {
                 'applications' => $jobs->sum('applications_count'),
             ];
 
-            return view('dashboard.employer', compact('jobs', 'stats'));
+            return view('dashboard.employer', compact('jobs', 'stats', 'hiringInvitations'));
         }
 
+        $hiringInvitations = HiringInvitation::with('employer')
+            ->where('candidate_id', $user->id)
+            ->latest()
+            ->get();
         $applications = Application::with('job')
             ->where('job_seeker_id', $user->id)
             ->latest()
             ->get();
         $savedJobs = $user->savedJobs()->orderByDesc('jobs.created_at')->get();
+        $savedJobIds = $savedJobs->modelKeys();
         $stats = [
             'applications' => $applications->count(),
             'reviewing' => $applications->where('status', 'reviewing')->count(),
@@ -58,7 +68,7 @@ class DashboardController extends Controller {
             'saved' => $savedJobs->count(),
         ];
 
-        return view('dashboard.seeker', compact('applications', 'savedJobs', 'stats'));
+        return view('dashboard.seeker', compact('applications', 'savedJobs', 'savedJobIds', 'stats', 'hiringInvitations'));
     }
     public function approve(Job $job) { $job->update(['status'=>'published']); return back()->with('success', __('The job has been published.')); }
     public function reject(Job $job) { $job->update(['status'=>'rejected']); return back()->with('success', __('The job has been rejected.')); }

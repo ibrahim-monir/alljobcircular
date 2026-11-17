@@ -68,6 +68,20 @@
                     <textarea name="skills" rows="3" class="mt-1 w-full rounded-lg border p-3" placeholder="{{ __('Separate skills with commas') }}">{{ old('skills', $user->skills) }}</textarea>
                     @error('skills')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
                 </label>
+                <label class="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm sm:col-span-2">
+                    <input type="checkbox" name="is_profile_visible_to_employers" value="1" @checked(old('is_profile_visible_to_employers', $user->is_profile_visible_to_employers)) class="mt-1 rounded border-slate-300 text-blue-700 focus:ring-blue-500">
+                    <span>
+                        <span class="block font-semibold text-slate-900">{{ __('Show my profile to employers') }}</span>
+                        <span class="mt-1 block font-normal leading-6 text-slate-600">{{ __('Your professional profile is visible to verified employers. Your email and phone are shared with an employer only after you accept their invitation and while this setting is on. Your CV stays private.') }}</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-3 rounded-xl border border-amber-100 bg-amber-50 p-4 text-sm sm:col-span-2">
+                    <input type="checkbox" name="is_profile_public" value="1" @checked(old('is_profile_public', $user->is_profile_public)) class="mt-1 rounded border-slate-300 text-blue-700 focus:ring-blue-500">
+                    <span>
+                        <span class="block font-semibold text-slate-900">{{ __('Make my professional profile public') }}</span>
+                        <span class="mt-1 block font-normal leading-6 text-slate-600">{{ __('Anyone can see your name, skills, education, and experience in the public candidate directory. Your email, phone, and CV are never public. Employers may invite you; to share contact details after accepting, also enable employer visibility.') }}</span>
+                    </span>
+                </label>
             </section>
         @endif
 

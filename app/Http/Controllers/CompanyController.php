@@ -27,12 +27,20 @@ class CompanyController extends Controller
         return view('companies.index', compact('companies'));
     }
 
-    public function show(User $user)
+    public function show(Request $request, User $user)
     {
         abort_unless($user->role === 'employer' && $user->is_active, 404);
 
         $jobs = $user->jobs()->published()->latest()->paginate(12);
+        $savedJobIds = [];
+        if ($request->user()?->role === 'job_seeker') {
+            $savedJobIds = $request->user()->savedJobs()
+                ->whereIn('jobs.id', $jobs->getCollection()->modelKeys())
+                ->pluck('jobs.id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        }
 
-        return view('companies.show', compact('user', 'jobs'));
+        return view('companies.show', compact('user', 'jobs', 'savedJobIds'));
     }
 }
