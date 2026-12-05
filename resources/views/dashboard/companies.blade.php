@@ -77,7 +77,9 @@
       <tr class="align-top hover:bg-slate-50/60">
        <td class="px-4 py-3">
         <div class="flex items-start gap-3">
-         @if($company->isGovernment())
+         @if($company->logo_path)
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-slate-200" aria-hidden="true"><img src="{{ $company->logoUrl() }}" alt="" loading="lazy" class="h-full w-full object-contain p-1"></span>
+         @elseif($company->isGovernment())
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0E6B43] text-white" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" class="h-5 w-5"><path d="M3 21h18M5 21V10M19 21V10M9.5 21V10M14.5 21V10M2.5 10 12 3l9.5 7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
          @else
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 font-black text-indigo-700" aria-hidden="true">{{ mb_strtoupper(mb_substr($company->name, 0, 1)) }}</span>

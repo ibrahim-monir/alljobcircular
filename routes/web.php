@@ -40,6 +40,7 @@ Route::get('/updates', [JobUpdateController::class, 'index'])->name('updates.ind
 Route::get('/job-updates/{update}/file', [JobUpdateController::class, 'file'])->name('job-updates.file');
 Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
 Route::get('/companies/{user}', [CompanyController::class, 'show'])->name('companies.show');
+Route::get('/company-logos/{company}', [MyCompanyController::class, 'logo'])->name('company-logos.show');
 Route::get('/companies/{user}/logo', [ProfileController::class, 'companyLogo'])->name('companies.logo');
 Route::get('/job-seekers', [JobSeekerDirectoryController::class, 'index'])->name('job-seekers.index');
 Route::get('/job-seekers/{candidate}', [JobSeekerDirectoryController::class, 'show'])->name('job-seekers.show');

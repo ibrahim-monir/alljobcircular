@@ -28,7 +28,7 @@
  $org = ['@type' => 'Organization', 'name' => $job->company_name];
  $website = $job->company?->website ?: $job->employer?->company_website;
  if ($website) { $org['sameAs'] = $website; }
- if (! $job->company?->isGovernment() && $job->employer?->company_logo_path) { $org['logo'] = route('companies.logo', $job->employer); }
+ if ($logo = $job->displayLogoUrl()) { $org['logo'] = $logo; }
 
  $schema = [
   '@context' => 'https://schema.org/',

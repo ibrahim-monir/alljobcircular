@@ -42,8 +42,11 @@
   <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end">
    <div class="min-w-0">
     <div class="flex items-center gap-3">
-     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0E6B43] text-white" aria-hidden="true">
-      @if($isGovt)
+     @php $logoUrl = $job->displayLogoUrl(); @endphp
+     <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full {{ $logoUrl ? 'bg-white ring-1 ring-[#DCE5DF]' : 'bg-[#0E6B43] text-white' }}" aria-hidden="true">
+      @if($logoUrl)
+       <img src="{{ $logoUrl }}" alt="" class="h-full w-full object-contain p-1">
+      @elseif($isGovt)
        <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2.5 8 12 3l9.5 5H2.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       @else
        <span class="text-base font-bold">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($job->company_name, 0, 1)) }}</span>

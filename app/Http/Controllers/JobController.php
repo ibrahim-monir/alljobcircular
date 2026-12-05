@@ -187,7 +187,7 @@ class JobController extends Controller
             ->groupBy('category')
             ->pluck('jobs_count', 'category');
         $locations = Location::orderBy('name')->pluck('name');
-        $jobs->getCollection()->loadMissing('company:id,type', 'employer:id,role,company_logo_path', 'latestUpdate');
+        $jobs->getCollection()->loadMissing('company:id,type,logo_path,updated_at', 'employer:id,role,company_logo_path', 'latestUpdate');
 
         return view('jobs.index', compact('jobs', 'categories', 'jobInlineAds', 'savedJobIds', 'categoryCounts', 'locations'));
     }

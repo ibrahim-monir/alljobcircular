@@ -89,6 +89,19 @@ class Job extends Model {
     public function applications() { return $this->hasMany(Application::class); }
     public function scopePublished($query) { return $query->where('status','published')->whereDate('deadline','>=',now()->toDateString()); }
 
+    /** Logo to show for this job: the company's own logo, else the employer's profile logo (never for government jobs). */
+    public function displayLogoUrl(): ?string
+    {
+        if ($url = $this->company?->logoUrl()) {
+            return $url;
+        }
+        $isGovt = $this->company?->isGovernment() || $this->category === 'Government';
+
+        return ! $isGovt && $this->employer?->role === 'employer' && $this->employer?->company_logo_path
+            ? route('companies.logo', $this->employer)
+            : null;
+    }
+
     public function savedBy()
     {
         return $this->belongsToMany(User::class, 'saved_jobs')->withTimestamps();

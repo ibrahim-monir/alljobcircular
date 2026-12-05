@@ -14,7 +14,11 @@
     <div class="mt-6 overflow-hidden rounded-2xl border bg-white">
         @forelse($companies as $company)
             <div class="flex flex-wrap items-center gap-4 border-b p-4 last:border-b-0">
+                @if($company->logo_path)
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-slate-200"><img src="{{ $company->logoUrl() }}" alt="" class="h-full w-full object-contain p-1"></div>
+                @else
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-indigo-600 text-lg font-black text-white">{{ mb_strtoupper(mb_substr($company->name, 0, 1)) }}</div>
+                @endif
                 <div class="min-w-0 flex-1">
                     <p class="font-bold text-slate-900">{{ $company->name }}
                         @if($company->isGovernment())<span class="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800">{{ __('Government') }}</span>@endif

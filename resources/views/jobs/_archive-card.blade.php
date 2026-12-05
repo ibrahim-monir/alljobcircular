@@ -1,7 +1,7 @@
 {{-- Job archive card (grid tile): logo, office, post, openings, View job. --}}
 @php
     $isGovt = $job->company?->isGovernment() || $job->category === 'Government';
-    $hasLogo = ! $isGovt && $job->employer?->role === 'employer' && $job->employer?->company_logo_path;
+    $logoUrl = $job->displayLogoUrl();
     $days = $job->deadline_at ? (int) floor(now()->diffInDays($job->deadline_at, false)) : null;
     $isSaved = in_array($job->id, $savedJobIds ?? [], true);
 @endphp
@@ -23,11 +23,11 @@
  @endauth
 
  {{-- Logo --}}
- <span class="flex h-14 w-14 shrink-0 sm:h-16 sm:w-16 items-center justify-center overflow-hidden rounded-full ring-4 {{ $isGovt ? 'bg-[#0E6B43] text-white ring-[#EAF4EE]' : 'bg-white ring-slate-100' }}" aria-hidden="true">
-  @if($isGovt)
+ <span class="flex h-14 w-14 shrink-0 sm:h-16 sm:w-16 items-center justify-center overflow-hidden rounded-full ring-4 {{ $logoUrl ? 'bg-white ring-slate-100' : ($isGovt ? 'bg-[#0E6B43] text-white ring-[#EAF4EE]' : 'bg-white ring-slate-100') }}" aria-hidden="true">
+  @if($logoUrl)
+   <img src="{{ $logoUrl }}" alt="" loading="lazy" class="h-full w-full object-contain p-1.5">
+  @elseif($isGovt)
    <svg viewBox="0 0 24 24" fill="none" class="h-8 w-8"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2.5 8 12 3l9.5 5H2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  @elseif($hasLogo)
-   <img src="{{ route('companies.logo', $job->employer) }}" alt="" loading="lazy" class="h-full w-full object-contain p-1.5">
   @else
    <span class="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-700 text-2xl font-bold text-white">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($job->company_name, 0, 1)) }}</span>
   @endif

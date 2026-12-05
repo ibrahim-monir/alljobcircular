@@ -889,5 +889,9 @@
     "View notice": "নোটিশ দেখুন",
     "Viva": "মৌখিক পরীক্ষা",
     "You received this email because you saved this job on Job Khobor. Remove it from your saved jobs to stop these emails.": "আপনি Job Khobor-এ এই চাকরিটি সেভ করেছেন বলে এই ইমেইল পেয়েছেন। ইমেইল বন্ধ করতে সেভ করা তালিকা থেকে চাকরিটি সরিয়ে দিন।",
-    "e.g. Admit card download for the written exam": "যেমন: লিখিত পরীক্ষার প্রবেশপত্র ডাউনলোড"
+    "e.g. Admit card download for the written exam": "যেমন: লিখিত পরীক্ষার প্রবেশপত্র ডাউনলোড",
+    "Logo": "লোগো",
+    "No logo": "লোগো নেই",
+    "PNG, JPG or WebP, up to 2 MB. A square image looks best.": "PNG, JPG বা WebP, সর্বোচ্চ ২ MB। বর্গাকার ছবি সবচেয়ে ভালো দেখায়।",
+    "Remove current logo": "বর্তমান লোগো মুছে ফেলুন"
 }

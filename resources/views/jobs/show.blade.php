@@ -32,8 +32,12 @@
   </nav>
   <div class="mt-7 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
    <div class="flex min-w-0 items-start gap-4">
-    @php $isGovt = $job->company?->isGovernment() || $job->category === 'Government'; @endphp
-    @if($isGovt)
+    @php $isGovt = $job->company?->isGovernment() || $job->category === 'Government'; $logoUrl = $job->displayLogoUrl(); @endphp
+    @if($logoUrl)
+    <span class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg shadow-slate-900/10 ring-1 ring-slate-200" aria-hidden="true">
+     <img src="{{ $logoUrl }}" alt="" class="h-full w-full object-contain p-1.5">
+    </span>
+    @elseif($isGovt)
     <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-700 to-emerald-600 text-white shadow-lg shadow-green-900/20" aria-hidden="true">
      <svg viewBox="0 0 24 24" fill="none" class="h-7 w-7"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2.5 8 12 3l9.5 5H2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </span>

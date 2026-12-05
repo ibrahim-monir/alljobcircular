@@ -39,6 +39,13 @@ class Company extends Model
         return ! is_null($this->phone_verified_at);
     }
 
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path
+            ? route('company-logos.show', ['company' => $this, 'v' => $this->updated_at?->timestamp])
+            : null;
+    }
+
     public function isGovernment(): bool
     {
         return $this->type === 'government';

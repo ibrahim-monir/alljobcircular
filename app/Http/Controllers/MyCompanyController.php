@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Services\SmsSender;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Hash;
 
 class MyCompanyController extends Controller
@@ -33,6 +34,7 @@ class MyCompanyController extends Controller
         $data['created_by'] = $user->id;
 
         $company = Company::create($data);
+        $this->handleLogo($request, $company);
 
         if ($company->isGovernment()) {
             // Only admins can create government organizations (see validated()); they are trusted without an SMS OTP.
@@ -73,6 +75,7 @@ class MyCompanyController extends Controller
             $company->otp_attempts = 0;
         }
         $company->save();
+        $this->handleLogo($request, $company);
 
         if ($phoneChanged) {
             return redirect()->route('my-companies.verify', $company)
@@ -180,6 +183,33 @@ class MyCompanyController extends Controller
         abort_unless($company->canBeManagedBy($request->user()), 403);
     }
 
+    public function logo(Company $company)
+    {
+        abort_unless($company->logo_path && Storage::disk('local')->exists($company->logo_path), 404);
+
+        return Storage::disk('local')->response($company->logo_path, null, [
+            'Cache-Control' => 'public, max-age=2592000',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** Store a newly uploaded logo (replacing the old file) or remove it when asked. */
+    private function handleLogo(Request $request, Company $company): void
+    {
+        $old = $company->logo_path;
+        if ($request->hasFile('logo')) {
+            $company->logo_path = $request->file('logo')->store('company-logos', 'local');
+        } elseif ($request->boolean('remove_logo')) {
+            $company->logo_path = null;
+        } else {
+            return;
+        }
+        $company->save();
+        if ($old && $old !== $company->logo_path) {
+            Storage::disk('local')->delete($old);
+        }
+    }
+
     private function validated(Request $request): array
     {
         $isAdmin = $request->user()->role === 'admin';
@@ -191,7 +221,10 @@ class MyCompanyController extends Controller
             'website' => 'nullable|url|max:255',
             'address' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:2000',
+            'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048|dimensions:max_width=4000,max_height=4000',
+            'remove_logo' => 'nullable|boolean',
         ]);
+        unset($data['logo'], $data['remove_logo']);
 
         // Only admins may add government organizations; everyone else always creates a private company.
         $data['type'] = $isAdmin && ($data['type'] ?? null) === 'government' ? 'government' : 'private';

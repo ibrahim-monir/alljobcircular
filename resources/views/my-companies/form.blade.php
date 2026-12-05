@@ -7,7 +7,7 @@
     @php $isGovtForm = old('type', $company->type ?? 'private') === 'government'; @endphp
     <p data-sms-note class="mt-2 text-slate-600 @if($isGovtForm) hidden @endif">{{ __('After saving, we will send a verification code by SMS to the company phone number.') }}</p>
 
-    <form method="POST" action="{{ $company->exists ? route('my-companies.update', $company) : route('my-companies.store') }}" class="mt-6 grid gap-4 rounded-2xl border bg-white p-6 md:grid-cols-2">
+    <form method="POST" action="{{ $company->exists ? route('my-companies.update', $company) : route('my-companies.store') }}" enctype="multipart/form-data" class="mt-6 grid gap-4 rounded-2xl border bg-white p-6 md:grid-cols-2">
         @csrf
         @if($company->exists) @method('PUT') @endif
 
@@ -50,6 +50,23 @@
         <label class="text-sm font-semibold">{{ __('Address') }}
             <input name="address" value="{{ old('address', $company->address) }}" class="mt-1 w-full rounded-lg border p-3 font-normal">
         </label>
+        <div class="md:col-span-2">
+            <span class="text-sm font-semibold">{{ __('Logo') }}</span>
+            <div class="mt-1 flex flex-wrap items-center gap-4 rounded-lg border p-3">
+                <span class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-50 ring-1 ring-slate-200">
+                    <img data-logo-preview src="{{ $company->logoUrl() }}" alt="" class="h-full w-full object-contain p-1 @unless($company->logo_path) hidden @endunless">
+                    <span data-logo-empty class="text-xs text-slate-400 @if($company->logo_path) hidden @endif">{{ __('No logo') }}</span>
+                </span>
+                <div class="min-w-0 flex-1 text-sm">
+                    <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" data-logo-input class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700 hover:file:bg-blue-100">
+                    <span class="mt-1 block text-xs font-normal text-slate-500">{{ __('PNG, JPG or WebP, up to 2 MB. A square image looks best.') }}</span>
+                    @error('logo')<span class="mt-1 block text-xs font-normal text-rose-600">{{ $message }}</span>@enderror
+                    @if($company->logo_path)
+                        <label class="mt-2 inline-flex items-center gap-2 text-xs font-normal text-slate-600"><input type="checkbox" name="remove_logo" value="1" class="rounded"> {{ __('Remove current logo') }}</label>
+                    @endif
+                </div>
+            </div>
+        </div>
         <label class="text-sm font-semibold md:col-span-2">{{ __('About the company') }}
             <textarea name="description" rows="4" maxlength="2000" class="mt-1 w-full rounded-lg border p-3 font-normal">{{ old('description', $company->description) }}</textarea>
         </label>
@@ -58,6 +75,20 @@
         </div>
     </form>
 </div>
+<script>
+(() => {
+    const input = document.querySelector('[data-logo-input]');
+    const img = document.querySelector('[data-logo-preview]');
+    const empty = document.querySelector('[data-logo-empty]');
+    input?.addEventListener('change', () => {
+        const file = input.files[0];
+        if (!file) return;
+        img.src = URL.createObjectURL(file);
+        img.classList.remove('hidden');
+        empty?.classList.add('hidden');
+    });
+})();
+</script>
 @if(auth()->user()->role === 'admin')
 <script>
 document.querySelectorAll('[data-org-type]').forEach(function (radio) {
