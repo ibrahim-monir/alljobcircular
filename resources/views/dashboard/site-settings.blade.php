@@ -1,5 +1,5 @@
-@extends('layouts.app')
-@section('title', __('Homepage Settings').' | All Job Circular')
+@extends('layouts.dashboard')
+@section('title', __('Homepage Settings').' | Job Khobor')
 @section('content')
 <div class="container mx-auto max-w-3xl px-4 py-10">
     <div class="flex items-center justify-between gap-4">

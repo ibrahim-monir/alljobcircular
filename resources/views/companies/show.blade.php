@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', ($user->company_name ?: $user->name).' | All Job Circular')
+@section('title', ($user->company_name ?: $user->name).' | Job Khobor')
 @section('content')
 <div class="container mx-auto px-4 py-10">
     <section class="flex flex-col gap-5 rounded-2xl border bg-white p-6 sm:flex-row sm:items-center">

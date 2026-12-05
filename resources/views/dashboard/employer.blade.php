@@ -1,5 +1,5 @@
-@extends('layouts.app')
-@section('title', __('Recruiter Dashboard').' | All Job Circular')
+@extends('layouts.dashboard')
+@section('title', __('Recruiter Dashboard').' | Job Khobor')
 @section('content')
 <div class="container mx-auto px-4 py-10">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -9,7 +9,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('profile.edit') }}" class="rounded-lg border bg-white px-4 py-3 font-semibold">{{ __('Company Profile') }}</a>
-            <a href="{{ route('job-seekers.index') }}" class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 font-semibold text-blue-800">{{ __('Find Job Seekers') }}</a>
+            <a href="{{ route('job-seekers.index') }}" class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 font-semibold text-blue-800">{{ __('Find Candidates') }}</a>
             <a href="{{ route('jobs.create') }}" class="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white">+ {{ __('Post a Job') }}</a>
         </div>
     </div>
@@ -37,7 +37,8 @@
                     <div>
                         <p class="font-semibold">{{ $invitation->candidate->name }}</p>
                         <p class="mt-1 text-sm text-slate-500">{{ __('Sent') }} {{ $invitation->created_at->translatedFormat('d M Y') }}</p>
-                        @if($invitation->message)
+                        @include('partials.interview-details', ['invitation' => $invitation])
+@if($invitation->message)
                             <p class="mt-2 whitespace-pre-line text-sm">{{ $invitation->message }}</p>
                         @endif
                         @if($invitation->status === 'accepted' && $invitation->candidate->is_profile_visible_to_employers && $invitation->candidate->is_active && $invitation->candidate->email_verified_at)
@@ -100,7 +101,7 @@
                             <form method="POST" action="{{ route('applications.status', $application) }}" class="flex flex-wrap gap-2">
                                 @csrf @method('PATCH')
                                 <select name="status" class="rounded-lg border p-2">
-                                    @foreach(['submitted', 'reviewing', 'shortlisted', 'rejected', 'selected'] as $status)
+                                    @foreach(['submitted', 'reviewing', 'shortlisted', 'interview', 'rejected', 'selected'] as $status)
                                         <option value="{{ $status }}" @selected($application->status === $status)>{{ __(ucfirst($status)) }}</option>
                                     @endforeach
                                 </select>

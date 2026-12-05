@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('Privacy Policy').' | All Job Circular')
+@section('title', __('Privacy Policy').' | Job Khobor')
 @section('content')
 <article class="container mx-auto max-w-4xl px-4 py-12">
     <h1 class="text-3xl font-black">{{ __('Privacy Policy') }}</h1>

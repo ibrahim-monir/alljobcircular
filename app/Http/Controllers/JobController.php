@@ -6,6 +6,7 @@ use App\Models\Job;
 use App\Models\JobCategory;
 use App\Models\Location;
 use App\Models\Advertisement;
+use App\Models\Article;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class JobController extends Controller
     public function home()
     {
         $jobs = Job::published()->latest()->take(8)->get();
-        $featured = Job::published()->where('featured', true)->latest()->take(6)->get();
+        $featured = Job::published()->where('featured', true)->latest()->take(8)->get();
         $savedJobIds = [];
         if (auth()->check() && auth()->user()->role === 'job_seeker') {
             $listedJobIds = $jobs->modelKeys();
@@ -47,14 +48,50 @@ class JobController extends Controller
         $stats = [
             [Job::published()->count(), __('Active jobs')],
             [$companyCount, __('Hiring companies')],
-            [User::where('role', 'job_seeker')->where('is_active', true)->count(), __('Job seekers')],
+            [(int) Job::published()->sum('vacancies'), __('Vacancies')],
             [Job::published()->where('created_at', '>=', now()->subDays(7))->count(), __('Jobs posted in the last 7 days')],
         ];
+        $categoryTotals = $categoryCounts->pluck('jobs_count', 'category');
+        $typeTotals = Job::published()
+            ->selectRaw('job_type, count(*) as jobs_count')
+            ->groupBy('job_type')
+            ->pluck('jobs_count', 'job_type');
+        $divisions = ['Dhaka', 'Chattogram', 'Khulna', 'Rajshahi', 'Sylhet', 'Barishal', 'Rangpur', 'Mymensingh'];
+        $divisionCounts = collect($divisions)->mapWithKeys(fn ($division) => [
+            $division => Job::published()->where('location', 'like', '%'.$division.'%')->count(),
+        ]);
+        $quickLinks = [
+            [__('Government Jobs'), route('jobs.index', ['category' => 'Government']), (int) ($categoryTotals['Government'] ?? 0), false],
+            [__('Private Jobs'), route('jobs.index', ['category' => 'Private']), (int) ($categoryTotals['Private'] ?? 0), false],
+            [__('New jobs today'), route('jobs.index', ['posted_within' => 1, 'sort' => 'latest']), Job::published()->where('created_at', '>=', now()->subDay())->count(), true],
+            [__('Deadline tomorrow'), route('jobs.index', ['deadline_within' => 1, 'sort' => 'deadline']), Job::published()->whereDate('deadline', '<=', now()->addDay()->toDateString())->count(), false],
+            [__('NGO Jobs'), route('jobs.index', ['category' => 'NGO']), (int) ($categoryTotals['NGO'] ?? 0), false],
+            [__('Internship'), route('jobs.index', ['type' => 'Internship']), (int) ($typeTotals['Internship'] ?? 0), false],
+            [__('Part-time'), route('jobs.index', ['type' => 'Part-time']), (int) ($typeTotals['Part-time'] ?? 0), false],
+            [__('Contract'), route('jobs.index', ['type' => 'Contract']), (int) ($typeTotals['Contract'] ?? 0), false],
+            [__('Employer list'), route('companies.index'), $companyCount, false],
+        ];
+        $locations = Location::orderBy('name')->pluck('name');
+        $articles = Article::published()->latest('published_at')->take(3)->get();
+        $closingSoon = Job::published()
+            ->whereDate('deadline', '<=', now()->addDays(7)->toDateString())
+            ->orderBy('deadline')
+            ->orderByDesc('featured')
+            ->take(15)
+            ->get();
+
+        $todayDeadlineJobs = Job::published()
+            ->whereDate('deadline', now()->toDateString())
+            ->orderByDesc('featured')
+            ->latest()
+            ->take(15)
+            ->get();
+
         $homeTopAds = Advertisement::activeAt('home_top')->orderBy('id')->take(1)->get();
         $homeInlineAds = Advertisement::activeAt('home_inline')->orderBy('id')->take(2)->get();
         $settings = SiteSetting::current();
 
-        return view('home', compact('jobs', 'featured', 'savedJobIds', 'categories', 'categoryCounts', 'companies', 'stats', 'homeTopAds', 'homeInlineAds', 'settings'));
+        return view('home', compact('jobs', 'featured', 'savedJobIds', 'categories', 'categoryCounts', 'companies', 'stats', 'homeTopAds', 'homeInlineAds', 'settings', 'quickLinks', 'divisionCounts', 'locations', 'closingSoon', 'todayDeadlineJobs', 'articles'));
     }
 
     public function index(Request $request)
@@ -221,7 +258,7 @@ class JobController extends Controller
     private function validatedJobFields(Request $request): array
     {
         $data = $request->validate([
-            'company_name' => 'required|string|max:160',
+            'company_id' => 'required|integer',
             'title' => 'required|string|max:180',
             'category' => 'required|exists:job_categories,name',
             'job_type' => 'required|in:Full-time,Part-time,Contract,Internship,Remote',
@@ -243,6 +280,14 @@ class JobController extends Controller
         if (isset($data['salary_min'], $data['salary_max']) && $data['salary_max'] < $data['salary_min']) {
             $request->validate(['salary_max' => 'gte:salary_min']);
         }
+
+        $company = \App\Models\Company::selectableFor($request->user())->find($data['company_id']);
+        if (! $company) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'company_id' => __('Please select a company with a verified phone number.'),
+            ]);
+        }
+        $data['company_name'] = $company->name;
 
         return $data;
     }

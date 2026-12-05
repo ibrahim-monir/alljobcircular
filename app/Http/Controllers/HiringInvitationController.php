@@ -8,6 +8,7 @@ use App\Models\HiringInvitation;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 class HiringInvitationController extends Controller
 {
@@ -23,6 +24,13 @@ class HiringInvitationController extends Controller
 
         $data = $request->validate([
             'message' => 'nullable|string|max:2000',
+            'job_id' => ['nullable', 'integer', Rule::exists('jobs', 'id')->where('employer_id', $request->user()->id)],
+            'interview_type' => ['nullable', Rule::in(HiringInvitation::INTERVIEW_TYPES)],
+            'interview_at' => ['nullable', 'date', 'after:now', 'required_with:interview_type'],
+            'interview_location' => ['nullable', 'string', 'max:500', 'required_with:interview_at'],
+        ], [
+            'interview_at.required_with' => __('Please choose the interview date and time.'),
+            'interview_location.required_with' => __('Please add the interview address or meeting link.'),
         ]);
 
         $pendingInvitation = HiringInvitation::query()
@@ -39,12 +47,16 @@ class HiringInvitationController extends Controller
             'employer_id' => $request->user()->id,
             'candidate_id' => $candidate->id,
             'message' => $data['message'] ?? null,
+            'job_id' => $data['job_id'] ?? null,
+            'interview_type' => $data['interview_type'] ?? null,
+            'interview_at' => $data['interview_at'] ?? null,
+            'interview_location' => $data['interview_location'] ?? null,
         ]);
 
-        $invitation->load(['employer', 'candidate']);
+        $invitation->load(['employer', 'candidate', 'job']);
         Mail::to($candidate->email)->send(new HiringInvitationMail($invitation));
 
-        return back()->with('success', __('Hiring invitation sent.'));
+        return back()->with('success', $invitation->isInterview() ? __('Interview invitation sent.') : __('Hiring invitation sent.'));
     }
 
     public function respond(Request $request, HiringInvitation $invitation)

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('Forgot password?').' | All Job Circular')
+@section('title', __('Forgot password?').' | Job Khobor')
 @section('content')
 <div class="container mx-auto max-w-md px-4 py-16">
     <form method="POST" action="{{ route('password.email') }}" class="rounded-2xl border bg-white p-7">

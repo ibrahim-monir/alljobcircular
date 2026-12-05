@@ -1,5 +1,5 @@
-@extends('layouts.app')
-@section('title', ($advertisement->exists ? __('Edit') : __('Create')).' '.__('Advertisement').' | All Job Circular')
+@extends('layouts.dashboard')
+@section('title', ($advertisement->exists ? __('Edit') : __('Create')).' '.__('Advertisement').' | Job Khobor')
 @section('content')
 <div class="container mx-auto max-w-3xl px-4 py-10">
     <a href="{{ route('admin.advertisements.index') }}" class="font-semibold text-blue-700">← {{ __('Manage advertisements') }}</a>

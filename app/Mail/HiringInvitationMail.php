@@ -19,7 +19,12 @@ class HiringInvitationMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'A hiring invitation from '.$this->invitation->employer->name);
+        $employer = $this->invitation->employer->company_name ?: $this->invitation->employer->name;
+        $subject = $this->invitation->isInterview()
+            ? __('Interview invitation from :employer', ['employer' => $employer])
+            : __('A hiring invitation from :employer', ['employer' => $employer]);
+
+        return new Envelope(subject: $subject.' | '.config('app.name'));
     }
 
     public function content(): Content

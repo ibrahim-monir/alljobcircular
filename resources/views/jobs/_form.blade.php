@@ -9,8 +9,28 @@
         </div>
     @endif
 
+    @php
+        $companyOptions = \App\Models\Company::selectableFor(auth()->user())->orderBy('name')->get(['id', 'name']);
+        $selectedCompany = (string) old('company_id', $job->company_id);
+    @endphp
+    <div class="md:col-span-2">
+        <label for="company_id" class="text-sm font-semibold">{{ __('Company') }} *</label>
+        <div class="mt-1 flex flex-col gap-2 sm:flex-row">
+            <select id="company_id" name="company_id" required class="w-full rounded-lg border bg-white p-3">
+                <option value="">{{ __('— Select a verified company —') }}</option>
+                @foreach($companyOptions as $companyOption)
+                    <option value="{{ $companyOption->id }}" @selected($selectedCompany === (string) $companyOption->id)>{{ $companyOption->name }}</option>
+                @endforeach
+            </select>
+            <a href="{{ route('my-companies.create') }}" class="shrink-0 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-center font-semibold text-blue-700 hover:bg-blue-100">+ {{ __('New company') }}</a>
+        </div>
+        @if($companyOptions->isEmpty())
+            <p class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ __('No verified company yet. Create a company and verify its phone number before posting a job.') }}</p>
+        @endif
+        <p class="mt-1 text-xs text-slate-500">{{ __('Only companies with a verified phone number are listed.') }} <a href="{{ route('my-companies.index') }}" class="font-semibold text-blue-700">{{ __('Manage companies') }}</a></p>
+    </div>
+
     @foreach([
-        ['company_name', 'Company name', true, 'text'],
         ['title', 'Job title', true, 'text'],
         ['salary', 'Salary display text (optional)', false, 'text'],
         ['salary_min', 'Minimum salary (BDT)', false, 'number'],

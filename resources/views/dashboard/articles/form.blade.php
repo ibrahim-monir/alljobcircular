@@ -1,5 +1,5 @@
-@extends('layouts.app')
-@section('title', ($article->exists ? __('Edit') : __('Create')).' '.__('Article').' | All Job Circular')
+@extends('layouts.dashboard')
+@section('title', ($article->exists ? __('Edit') : __('Create')).' '.__('Article').' | Job Khobor')
 @section('content')
 <div class="container mx-auto max-w-3xl px-4 py-10">
     <a href="{{ route('admin.articles.index') }}" class="font-semibold text-blue-700">← {{ __('Manage articles') }}</a>

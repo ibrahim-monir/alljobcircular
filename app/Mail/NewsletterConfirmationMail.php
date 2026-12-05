@@ -18,7 +18,7 @@ class NewsletterConfirmationMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Confirm your All Job Circular newsletter subscription');
+        return new Envelope(subject: 'Confirm your Job Khobor newsletter subscription');
     }
 
     public function content(): Content

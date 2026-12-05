@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('Verify your email address').' | All Job Circular')
+@section('title', __('Verify your email address').' | Job Khobor')
 @section('content')
 <div class="container mx-auto max-w-xl px-4 py-16">
     <section class="rounded-2xl border bg-white p-7">

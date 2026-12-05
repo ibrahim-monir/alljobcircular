@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 class Job extends Model {
     use HasFactory;
     protected $fillable = [
-        'employer_id', 'company_name', 'title', 'slug', 'category', 'job_type', 'location',
+        'employer_id', 'company_id', 'company_name', 'title', 'slug', 'category', 'job_type', 'location',
         'salary', 'salary_min', 'salary_max', 'vacancies', 'education', 'experience',
         'description', 'responsibilities', 'requirements', 'benefits', 'application_method',
         'deadline', 'status', 'featured',
@@ -38,4 +38,9 @@ class Job extends Model {
     public function employer() { return $this->belongsTo(User::class, 'employer_id'); }
     public function applications() { return $this->hasMany(Application::class); }
     public function scopePublished($query) { return $query->where('status','published')->whereDate('deadline','>=',now()->toDateString()); }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class);
+    }
 }

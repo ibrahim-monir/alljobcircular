@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', __('Contact Us').' | All Job Circular')
-@section('description', __('Contact the All Job Circular team.'))
+@section('title', __('Contact Us').' | Job Khobor')
+@section('description', __('Contact the Job Khobor team.'))
 @section('content')
 <section class="container mx-auto max-w-2xl px-4 py-12">
     <h1 class="text-3xl font-black">{{ __('Contact Us') }}</h1>

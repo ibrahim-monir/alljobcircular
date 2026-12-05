@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('Career Articles').' | All Job Circular')
+@section('title', __('Career Articles').' | Job Khobor')
 @section('content')
 <div class="container mx-auto px-4 py-10">
     <p class="text-sm font-bold uppercase tracking-wide text-blue-700">{{ __('Career Resources') }}</p>

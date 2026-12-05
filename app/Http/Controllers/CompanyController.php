@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Job;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -9,7 +10,7 @@ class CompanyController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate(['q' => 'nullable|string|max:120']);
+        $filters = $request->validate(['q' => 'nullable|string|max:120', 'sort' => 'nullable|in:name,jobs']);
         $query = User::where('role', 'employer')
             ->where('is_active', true)
             ->whereHas('jobs', fn ($query) => $query->published())
@@ -22,9 +23,18 @@ class CompanyController extends Controller
             });
         }
 
-        $companies = $query->orderBy('company_name')->paginate(12)->withQueryString();
+        if (($filters['sort'] ?? 'name') === 'jobs') {
+            $query->orderByDesc('published_jobs_count')->orderBy('company_name');
+        } else {
+            $query->orderBy('company_name');
+        }
 
-        return view('companies.index', compact('companies'));
+        $companies = $query->paginate(12)->withQueryString();
+        $openPositions = Job::published()
+            ->whereHas('employer', fn ($employer) => $employer->where('role', 'employer')->where('is_active', true))
+            ->count();
+
+        return view('companies.index', compact('companies', 'openPositions'));
     }
 
     public function show(Request $request, User $user)

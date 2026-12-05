@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title',$job->title.' | All Job Circular')
+@section('title',$job->title.' | Job Khobor')
 @section('description',Str::limit(strip_tags($job->description),155))
 @push('head')
 <script type="application/ld+json">{!! json_encode(['@context'=>'https://schema.org/','@type'=>'JobPosting','title'=>$job->title,'description'=>strip_tags($job->description),'datePosted'=>$job->created_at->toDateString(),'validThrough'=>$job->deadline->toISOString(),'employmentType'=>$job->job_type,'hiringOrganization'=>['@type'=>'Organization','name'=>$job->company_name],'jobLocation'=>['@type'=>'Place','address'=>['@type'=>'PostalAddress','addressLocality'=>$job->location,'addressCountry'=>'BD']]], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT) !!}</script>

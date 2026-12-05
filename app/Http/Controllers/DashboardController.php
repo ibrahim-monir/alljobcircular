@@ -37,7 +37,7 @@ class DashboardController extends Controller {
                 ->with(['applications.candidate'])
                 ->latest()
                 ->get();
-            $hiringInvitations = HiringInvitation::with('candidate')
+            $hiringInvitations = HiringInvitation::with(['candidate', 'job'])
                 ->where('employer_id', $user->id)
                 ->latest()
                 ->get();
@@ -51,7 +51,7 @@ class DashboardController extends Controller {
             return view('dashboard.employer', compact('jobs', 'stats', 'hiringInvitations'));
         }
 
-        $hiringInvitations = HiringInvitation::with('employer')
+        $hiringInvitations = HiringInvitation::with(['employer', 'job'])
             ->where('candidate_id', $user->id)
             ->latest()
             ->get();
@@ -73,7 +73,7 @@ class DashboardController extends Controller {
     public function approve(Job $job) { $job->update(['status'=>'published']); return back()->with('success', __('The job has been published.')); }
     public function reject(Job $job) { $job->update(['status'=>'rejected']); return back()->with('success', __('The job has been rejected.')); }
     public function applicationStatus(Request $request, Application $application) {
-        $request->validate(['status'=>'required|in:reviewing,shortlisted,rejected,selected']);
+        $request->validate(['status'=>'required|in:reviewing,shortlisted,interview,rejected,selected']);
         abort_unless($request->user()->role==='admin' || $application->job->employer_id===$request->user()->id,403);
         $previousStatus = $application->status;
         $application->update(['status'=>$request->status]);

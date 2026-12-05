@@ -37,6 +37,10 @@ class ProfileController extends Controller
                 'education' => 'nullable|string|max:10000',
                 'work_experience' => 'nullable|string|max:10000',
                 'skills' => 'nullable|string|max:5000',
+                'headline' => 'nullable|string|max:160',
+                'location' => 'nullable|string|max:120',
+                'experience_years' => 'nullable|integer|min:0|max:60',
+                'availability' => ['nullable', Rule::in(User::AVAILABILITY)],
                 'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             ]);
             $data['is_profile_visible_to_employers'] = $request->boolean('is_profile_visible_to_employers');

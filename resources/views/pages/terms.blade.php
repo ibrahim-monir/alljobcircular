@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('Terms and Conditions').' | All Job Circular')
+@section('title', __('Terms and Conditions').' | Job Khobor')
 @section('content')
 <article class="container mx-auto max-w-4xl px-4 py-12">
     <h1 class="text-3xl font-black">{{ __('Terms and Conditions') }}</h1>

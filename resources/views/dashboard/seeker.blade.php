@@ -1,11 +1,11 @@
-@extends('layouts.app')
-@section('title', __('Job Seeker Dashboard').' | All Job Circular')
+@extends('layouts.dashboard')
+@section('title', __('Candidate Dashboard').' | Job Khobor')
 @section('content')
 <div class="container mx-auto px-4 py-10">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <p class="text-sm font-bold uppercase tracking-wide text-blue-700">{{ __('Candidate workspace') }}</p>
-            <h1 class="mt-1 text-3xl font-black">{{ __('Job Seeker Dashboard') }}</h1>
+            <h1 class="mt-1 text-3xl font-black">{{ __('Candidate Dashboard') }}</h1>
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('profile.edit') }}" class="rounded-lg border bg-white px-4 py-3 font-semibold">{{ __('Edit Profile') }}</a>
@@ -53,12 +53,13 @@
                     <div>
                         <p class="font-bold">{{ $invitation->employer->company_name ?: $invitation->employer->name }}</p>
                         <p class="mt-1 text-sm text-slate-500">{{ __('Received') }} {{ $invitation->created_at->translatedFormat('d M Y') }}</p>
-                        @if($invitation->message)
+                        @include('partials.interview-details', ['invitation' => $invitation])
+@if($invitation->message)
                             <p class="mt-3 whitespace-pre-line text-sm">{{ $invitation->message }}</p>
                         @endif
                         @if($invitation->status === 'accepted')
                             <p class="mt-3 text-sm text-slate-700">
-                                <span class="font-semibold">{{ __('Employer email:') }}</span> {{ $invitation->employer->email }}
+                                <span class="font-semibold">{{ __('Company email:') }}</span> {{ $invitation->employer->email }}
                                 @if($invitation->employer->phone) · <span class="font-semibold">{{ __('Phone:') }}</span> {{ $invitation->employer->phone }}@endif
                             </p>
                         @endif

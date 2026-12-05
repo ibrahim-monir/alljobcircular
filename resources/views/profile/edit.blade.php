@@ -1,5 +1,5 @@
-@extends('layouts.app')
-@section('title', __('Profile Settings').' | All Job Circular')
+@extends('layouts.dashboard')
+@section('title', __('Profile Settings').' | Job Khobor')
 @section('content')
 <div class="container mx-auto max-w-3xl px-4 py-10">
     <p class="text-sm font-bold uppercase tracking-wide text-blue-700">{{ __('Account settings') }}</p>
@@ -56,7 +56,31 @@
                     <input type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" class="mt-1 w-full rounded-lg border p-3">
                     @error('profile_photo')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
                 </label>
-                <label class="text-sm font-semibold">{{ __('Education') }}
+                <div class="grid gap-4 sm:grid-cols-2">
+                <label class="text-sm font-semibold sm:col-span-2">{{ __('Professional headline') }}
+                    <input name="headline" value="{{ old('headline', $user->headline) }}" maxlength="160" placeholder="{{ __('e.g. Laravel developer with 3 years of experience') }}" class="mt-1 w-full rounded-lg border p-3 font-normal">
+                    @error('headline')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+                </label>
+                <label class="text-sm font-semibold">{{ __('Location') }}
+                    <input name="location" list="profileLocations" value="{{ old('location', $user->location) }}" maxlength="120" placeholder="{{ __('e.g. Dhaka') }}" class="mt-1 w-full rounded-lg border p-3 font-normal">
+                    <datalist id="profileLocations">@foreach(\App\Models\Location::orderBy('name')->pluck('name') as $loc)<option value="{{ $loc }}">@endforeach</datalist>
+                    @error('location')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+                </label>
+                <label class="text-sm font-semibold">{{ __('Total experience (years)') }}
+                    <input type="number" name="experience_years" min="0" max="60" value="{{ old('experience_years', $user->experience_years) }}" class="mt-1 w-full rounded-lg border p-3 font-normal">
+                    @error('experience_years')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+                </label>
+                <label class="text-sm font-semibold sm:col-span-2">{{ __('Availability') }}
+                    <select name="availability" class="mt-1 w-full rounded-lg border p-3 font-normal">
+                        <option value="">{{ __('Not specified') }}</option>
+                        @foreach(\App\Models\User::AVAILABILITY as $value)
+                            <option value="{{ $value }}" @selected(old('availability', $user->availability) === $value)>{{ \App\Models\User::availabilityLabel($value) }}</option>
+                        @endforeach
+                    </select>
+                    @error('availability')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+                </label>
+            </div>
+            <label class="text-sm font-semibold">{{ __('Education') }}
                     <textarea name="education" rows="4" class="mt-1 w-full rounded-lg border p-3" placeholder="{{ __('Degree, institution, year') }}">{{ old('education', $user->education) }}</textarea>
                     @error('education')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
                 </label>

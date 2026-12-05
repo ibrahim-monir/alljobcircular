@@ -7,6 +7,9 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 class User extends Authenticatable implements MustVerifyEmailContract {
     use HasFactory, Notifiable, MustVerifyEmailTrait;
+
+    public const AVAILABILITY = ['immediate', 'one_month', 'open', 'not_looking'];
+
     protected $attributes = ['is_active' => true];
     protected $fillable = [
         'name', 'email', 'password', 'role', 'phone', 'cv_path', 'is_active',
@@ -14,12 +17,35 @@ class User extends Authenticatable implements MustVerifyEmailContract {
         'profile_photo_path', 'education', 'work_experience', 'skills',
         'is_profile_visible_to_employers',
         'is_profile_public',
+        'headline', 'location', 'experience_years', 'availability',
     ];
     protected $hidden = ['password','remember_token'];
-    protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed','is_active'=>'boolean','is_profile_visible_to_employers'=>'boolean','is_profile_public'=>'boolean']; }
+    protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed','is_active'=>'boolean','is_profile_visible_to_employers'=>'boolean','is_profile_public'=>'boolean','experience_years'=>'integer']; }
     public function jobs() { return $this->hasMany(Job::class, 'employer_id'); }
     public function applications() { return $this->hasMany(Application::class, 'job_seeker_id'); }
     public function savedJobs() { return $this->belongsToMany(Job::class, 'saved_jobs')->withTimestamps(); }
     public function sentHiringInvitations() { return $this->hasMany(HiringInvitation::class, 'employer_id'); }
     public function receivedHiringInvitations() { return $this->hasMany(HiringInvitation::class, 'candidate_id'); }
+    public function shortlistedCandidates() { return $this->belongsToMany(User::class, 'candidate_shortlists', 'employer_id', 'candidate_id')->withTimestamps(); }
+
+    public function isVerifiedEmployer(): bool
+    {
+        return $this->role === 'employer' && $this->is_active && $this->email_verified_at;
+    }
+
+    public function skillList(): \Illuminate\Support\Collection
+    {
+        return collect(preg_split('/[,\n]+/', (string) $this->skills))->map(fn ($s) => trim($s))->filter()->unique()->values();
+    }
+
+    public static function availabilityLabel(?string $value): ?string
+    {
+        return match ($value) {
+            'immediate' => __('Available immediately'),
+            'one_month' => __('Available within a month'),
+            'open' => __('Open to offers'),
+            'not_looking' => __('Not looking right now'),
+            default => null,
+        };
+    }
 }
