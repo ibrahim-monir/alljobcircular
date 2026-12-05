@@ -807,5 +807,8 @@
     ":posts posts, :seats vacancies in total": "মোট :postsটি পদে :seats জন",
     ":count vacancy|:count vacancies": ":count জন",
     "Pay scale": "বেতন স্কেল",
-    "Apply": "আবেদন"
+    "Apply": "আবেদন",
+    "Application timeline": "আবেদনের সময়রেখা",
+    "How to apply": "যেভাবে আবেদন করবেন",
+    "Issuing office": "প্রকাশকারী দপ্তর"
 }
