@@ -60,6 +60,30 @@
 
 <div class="container mx-auto grid gap-6 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:py-10">
  <div class="min-w-0 space-y-6">
+ @if($job->circular_file_path)
+ <section id="circular" class="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+   <h2 class="flex items-center gap-2 text-lg font-black text-slate-900">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5 text-red-600"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6m-6 4h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    {{ __('Original circular') }}
+   </h2>
+   <div class="flex flex-wrap gap-2">
+    <a href="{{ route('jobs.circular', $job) }}" target="_blank" rel="noopener" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-100">{{ $job->circularFileIsPdf() ? __('Open PDF') : __('Open full size') }}</a>
+    <a href="{{ route('jobs.circular', ['job' => $job, 'download' => 1]) }}" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ __('Download') }}</a>
+   </div>
+  </div>
+  @if($job->circularFileIsPdf())
+   <div class="bg-slate-700">
+    <iframe src="{{ route('jobs.circular', $job) }}#view=FitH&amp;toolbar=1&amp;navpanes=1" title="{{ __('Original circular') }}: {{ $job->title }}" loading="lazy" class="block h-[75vh] min-h-[480px] w-full border-0 sm:h-[85vh]"></iframe>
+   </div>
+   <p class="px-5 py-3 text-xs text-slate-500 sm:px-6">{{ __('If the circular does not appear above (some mobile browsers), tap "Open PDF".') }}</p>
+  @else
+   <a href="{{ route('jobs.circular', $job) }}" target="_blank" rel="noopener" class="block bg-slate-50 p-3 sm:p-4">
+    <img src="{{ route('jobs.circular', $job) }}" alt="{{ __('Original circular') }}: {{ $job->title }}" loading="lazy" class="mx-auto w-full max-w-4xl rounded border bg-white">
+   </a>
+  @endif
+ </section>
+ @endif
  @if(!empty($job->posts))
  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
   <h2 class="text-xl font-black text-slate-900">{{ __('Posts & vacancies') }}</h2>
@@ -117,19 +141,6 @@
   </div>
   @endif
  </section>
- @if($job->circular_file_path)
- <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-   <h2 class="text-xl font-black text-slate-900">{{ __('Original circular') }}</h2>
-   <a href="{{ route('jobs.circular', $job) }}" target="_blank" rel="noopener" class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-100">{{ $job->circularFileIsPdf() ? __('Open PDF') : __('Open full size') }}</a>
-  </div>
-  @unless($job->circularFileIsPdf())
-   <a href="{{ route('jobs.circular', $job) }}" target="_blank" rel="noopener" class="mt-4 block overflow-hidden rounded-lg border">
-    <img src="{{ route('jobs.circular', $job) }}" alt="{{ __('Original circular') }}: {{ $job->title }}" loading="lazy" class="w-full">
-   </a>
-  @endunless
- </section>
- @endif
  </div>
 
  <aside class="space-y-5 lg:sticky lg:top-24">

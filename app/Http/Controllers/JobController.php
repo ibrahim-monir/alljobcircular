@@ -205,7 +205,12 @@ class JobController extends Controller
             404
         );
 
-        $name = Str::slug($job->title).'-circular.'.pathinfo($job->circular_file_path, PATHINFO_EXTENSION);
+        // Slug of a Bangla title can be empty; fall back to the job id.
+        $name = (Str::slug($job->title) ?: 'job-'.$job->id).'-circular.'.pathinfo($job->circular_file_path, PATHINFO_EXTENSION);
+
+        if ($request->boolean('download')) {
+            return Storage::disk('local')->download($job->circular_file_path, $name);
+        }
 
         return Storage::disk('local')->response($job->circular_file_path, $name);
     }

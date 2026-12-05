@@ -109,6 +109,35 @@ class GovernmentCircularTest extends TestCase
         $this->get(route('jobs.index', ['q' => 'Security Guard']))->assertOk()->assertSee($job->title);
     }
 
+    public function test_pdf_circular_is_embedded_and_downloadable(): void
+    {
+        Storage::fake('local');
+        $admin = $this->user('admin');
+        $company = Company::create(['name' => 'Ministry', 'type' => 'government', 'created_by' => $admin->id]);
+        $company->forceFill(['phone_verified_at' => now()])->save();
+
+        $this->actingAs($admin)->post(route('jobs.store'), [
+            'company_id' => $company->id,
+            'title' => 'জেলা প্রশাসকের কার্যালয় নিয়োগ',
+            'category' => 'Government',
+            'job_type' => 'Full-time',
+            'location' => 'Dhaka',
+            'deadline' => now()->addDays(5)->toDateString(),
+            'description' => str_repeat('Some description text here. ', 2),
+            'circular_file' => UploadedFile::fake()->create('circular.pdf', 300, 'application/pdf'),
+        ])->assertSessionHasNoErrors();
+
+        $job = Job::firstOrFail();
+        $this->get(route('jobs.show', $job))
+            ->assertOk()
+            ->assertSee('<iframe src="'.route('jobs.circular', $job), false);
+
+        $this->get(route('jobs.circular', $job))->assertOk()->assertHeader('content-disposition');
+        $download = $this->get(route('jobs.circular', ['job' => $job, 'download' => 1]))->assertOk();
+        $this->assertStringContainsString('attachment', $download->headers->get('content-disposition'));
+        $this->assertStringContainsString('-circular.pdf', $download->headers->get('content-disposition'));
+    }
+
     public function test_application_start_after_deadline_is_rejected(): void
     {
         $admin = $this->user('admin');
