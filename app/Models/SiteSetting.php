@@ -22,12 +22,30 @@ class SiteSetting extends Model
         'latest_jobs_heading',
         'latest_jobs_heading_en',
         'latest_jobs_heading_bn',
-        'show_sector_ribbon',
     ];
 
-    protected function casts(): array
+    /** Small on/off display options, kept in storage/app/site-flags.json so they need no database column. */
+    private const FLAG_DEFAULTS = ['show_sector_ribbon' => true];
+
+    public static function flag(string $name): bool
     {
-        return ['show_sector_ribbon' => 'boolean'];
+        $flags = static::flags();
+
+        return (bool) ($flags[$name] ?? static::FLAG_DEFAULTS[$name] ?? false);
+    }
+
+    public static function setFlags(array $values): void
+    {
+        $flags = array_intersect_key(array_merge(static::flags(), $values), static::FLAG_DEFAULTS);
+        \Illuminate\Support\Facades\Storage::disk('local')->put('site-flags.json', json_encode(array_map('boolval', $flags)));
+    }
+
+    private static function flags(): array
+    {
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        $json = $disk->exists('site-flags.json') ? json_decode($disk->get('site-flags.json'), true) : null;
+
+        return is_array($json) ? $json : [];
     }
 
     public static function current(): self

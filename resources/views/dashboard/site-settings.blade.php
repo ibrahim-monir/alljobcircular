@@ -37,7 +37,7 @@
             <legend class="text-sm font-bold">{{ __('Job listing') }}</legend>
             <label class="flex items-start gap-3 rounded-lg border p-4">
                 <input type="hidden" name="show_sector_ribbon" value="0">
-                <input type="checkbox" name="show_sector_ribbon" value="1" @checked(old('show_sector_ribbon', $settings->show_sector_ribbon ?? true)) class="mt-1 h-5 w-5 rounded text-blue-700">
+                <input type="checkbox" name="show_sector_ribbon" value="1" @checked(old('show_sector_ribbon', \App\Models\SiteSetting::flag('show_sector_ribbon'))) class="mt-1 h-5 w-5 rounded text-blue-700">
                 <span>
                     <span class="block text-sm font-semibold">{{ __('Show Government / Private ribbon on job cards') }}</span>
                     <span class="mt-0.5 block text-xs text-slate-500">{{ __('The coloured corner ribbon on each card in the jobs list.') }}</span>

@@ -28,13 +28,13 @@ class AdminSiteSettingController extends Controller
             'latest_jobs_heading_en' => 'required|string|max:120',
             'latest_jobs_heading_bn' => 'required|string|max:120',
         ]);
-        $data['show_sector_ribbon'] = $request->boolean('show_sector_ribbon');
 
         foreach (['hero_eyebrow', 'hero_title', 'hero_subtitle', 'featured_jobs_heading', 'latest_jobs_heading'] as $field) {
             $data[$field] = $data[$field.'_en'];
         }
 
         SiteSetting::current()->update($data);
+        SiteSetting::setFlags(['show_sector_ribbon' => $request->boolean('show_sector_ribbon')]);
 
         return back()->with('success', __('Homepage content updated.'));
     }
