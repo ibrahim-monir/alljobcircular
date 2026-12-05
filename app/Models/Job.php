@@ -10,8 +10,35 @@ class Job extends Model {
         'salary', 'salary_min', 'salary_max', 'vacancies', 'education', 'experience',
         'description', 'responsibilities', 'requirements', 'benefits', 'application_method',
         'deadline', 'status', 'featured',
+        'circular_no', 'application_start_at', 'deadline_time', 'apply_url', 'source_url',
+        'circular_file_path', 'age_limit', 'application_fee', 'posts',
     ];
-    protected function casts(): array { return ['deadline'=>'date','featured'=>'boolean']; }
+    protected function casts(): array { return ['deadline'=>'date','featured'=>'boolean','application_start_at'=>'datetime','posts'=>'array']; }
+
+    /** True when this listing carries official-circular details (government jobs and similar). */
+    public function getIsCircularAttribute(): bool
+    {
+        return filled($this->circular_no) || filled($this->apply_url) || filled($this->circular_file_path) || ! empty($this->posts);
+    }
+
+    /** Deadline date, plus the time when one was given (e.g. "17 Jan 2027, 11:45 PM"). */
+    public function getDeadlineLabelAttribute(): string
+    {
+        if (! $this->deadline) {
+            return '';
+        }
+        $label = $this->deadline->translatedFormat('d M Y');
+        if ($this->deadline_time) {
+            $label .= ', '.\Illuminate\Support\Carbon::parse($this->deadline_time)->translatedFormat('h:i A');
+        }
+
+        return $label;
+    }
+
+    public function circularFileIsPdf(): bool
+    {
+        return str_ends_with(strtolower((string) $this->circular_file_path), '.pdf');
+    }
     public function getSalaryLabelAttribute(): string
     {
         if ($this->salary) {

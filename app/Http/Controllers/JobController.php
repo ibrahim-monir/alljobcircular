@@ -10,6 +10,7 @@ use App\Models\Article;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class JobController extends Controller
@@ -121,7 +122,9 @@ class JobController extends Controller
                 $query->where('title', 'like', '%'.$filters['q'].'%')
                     ->orWhere('company_name', 'like', '%'.$filters['q'].'%')
                     ->orWhere('description', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('requirements', 'like', '%'.$filters['q'].'%');
+                    ->orWhere('requirements', 'like', '%'.$filters['q'].'%')
+                    ->orWhere('circular_no', 'like', '%'.$filters['q'].'%')
+                    ->orWhere('posts', 'like', '%'.$filters['q'].'%');
             });
         }
 
@@ -190,6 +193,23 @@ class JobController extends Controller
         return view('jobs.show', compact('job'));
     }
 
+    /** Serves the uploaded original circular (image or PDF) of a live listing. */
+    public function circular(Request $request, Job $job)
+    {
+        $canManage = $request->user()
+            && ($request->user()->role === 'admin' || (int) $job->employer_id === (int) $request->user()->id);
+        abort_unless(
+            $job->circular_file_path
+                && Storage::disk('local')->exists($job->circular_file_path)
+                && ($canManage || ($job->status === 'published' && $job->deadline?->endOfDay()->isFuture())),
+            404
+        );
+
+        $name = Str::slug($job->title).'-circular.'.pathinfo($job->circular_file_path, PATHINFO_EXTENSION);
+
+        return Storage::disk('local')->response($job->circular_file_path, $name);
+    }
+
     public function create()
     {
         return view('jobs.create', [
@@ -202,6 +222,7 @@ class JobController extends Controller
     public function store(Request $request)
     {
         $data = $this->validatedJobFields($request);
+        $data = $this->handleCircularFile($request, $data);
         $data['employer_id'] = $request->user()->id;
         $data['status'] = $request->user()->role === 'admin' ? 'published' : 'pending';
 
@@ -225,6 +246,7 @@ class JobController extends Controller
     {
         $this->authorizeManagement($request, $job);
         $data = $this->validatedJobFields($request);
+        $data = $this->handleCircularFile($request, $data, $job);
 
         if ($job->title !== $data['title']) {
             $data['slug'] = Str::slug($data['title']).'-'.Str::lower(Str::random(6));
@@ -250,7 +272,11 @@ class JobController extends Controller
     public function destroy(Request $request, Job $job)
     {
         $this->authorizeManagement($request, $job);
+        $file = $job->circular_file_path;
         $job->delete();
+        if ($file) {
+            Storage::disk('local')->delete($file);
+        }
 
         return redirect()->route('dashboard')->with('success', __('Job deleted successfully.'));
     }
@@ -275,7 +301,52 @@ class JobController extends Controller
             'benefits' => 'nullable|string|max:10000',
             'application_method' => 'nullable|string|max:500',
             'deadline' => 'required|date|after_or_equal:today',
+            // Official circular details (mainly government jobs) — all optional.
+            'circular_no' => 'nullable|string|max:191',
+            'application_start_at' => 'nullable|date',
+            'deadline_time' => 'nullable|date_format:H:i',
+            'apply_url' => 'nullable|url:http,https|max:500',
+            'source_url' => 'nullable|url:http,https|max:500',
+            'age_limit' => 'nullable|string|max:191',
+            'application_fee' => 'nullable|string|max:191',
+            'posts' => 'nullable|array|max:100',
+            'posts.*.title' => 'nullable|string|max:180',
+            'posts.*.vacancies' => 'nullable|integer|min:1|max:100000',
+            'posts.*.salary' => 'nullable|string|max:120',
+            'posts.*.qualification' => 'nullable|string|max:1000',
+            'circular_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:5120',
+            'remove_circular_file' => 'nullable|boolean',
         ]);
+
+        // Keep only filled post rows; a row needs at least a title.
+        $posts = collect($data['posts'] ?? [])
+            ->map(fn ($post) => array_map(fn ($v) => is_string($v) ? trim($v) : $v, array_merge(
+                ['title' => null, 'vacancies' => null, 'salary' => null, 'qualification' => null],
+                array_intersect_key((array) $post, array_flip(['title', 'vacancies', 'salary', 'qualification']))
+            )))
+            ->filter(fn ($post) => filled($post['title']))
+            ->map(fn ($post) => [
+                'title' => $post['title'],
+                'vacancies' => filled($post['vacancies']) ? (int) $post['vacancies'] : null,
+                'salary' => $post['salary'] ?: null,
+                'qualification' => $post['qualification'] ?: null,
+            ])
+            ->values();
+        $data['posts'] = $posts->isEmpty() ? null : $posts->all();
+
+        // With a post list, the total vacancies default to the sum of the posts.
+        if ($posts->isNotEmpty() && blank($data['vacancies'] ?? null)) {
+            $sum = $posts->sum(fn ($post) => (int) $post['vacancies']);
+            $data['vacancies'] = $sum > 0 ? $sum : null;
+        }
+
+        if (! empty($data['application_start_at']) && \Illuminate\Support\Carbon::parse($data['application_start_at'])->toDateString() > $data['deadline']) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'application_start_at' => __('The application start date must be on or before the deadline.'),
+            ]);
+        }
+
+        unset($data['circular_file'], $data['remove_circular_file']);
 
         if (isset($data['salary_min'], $data['salary_max']) && $data['salary_max'] < $data['salary_min']) {
             $request->validate(['salary_max' => 'gte:salary_min']);
@@ -288,6 +359,24 @@ class JobController extends Controller
             ]);
         }
         $data['company_name'] = $company->name;
+
+        return $data;
+    }
+
+    /** Stores, replaces or removes the uploaded original circular. */
+    private function handleCircularFile(Request $request, array $data, ?Job $job = null): array
+    {
+        $old = $job?->circular_file_path;
+
+        if ($request->hasFile('circular_file')) {
+            $data['circular_file_path'] = $request->file('circular_file')->store('circulars', 'local');
+        } elseif ($request->boolean('remove_circular_file')) {
+            $data['circular_file_path'] = null;
+        }
+
+        if ($old && array_key_exists('circular_file_path', $data) && $data['circular_file_path'] !== $old) {
+            Storage::disk('local')->delete($old);
+        }
 
         return $data;
     }

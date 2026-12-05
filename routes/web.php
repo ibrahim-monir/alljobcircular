@@ -32,6 +32,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 Route::get('/', [JobController::class, 'home'])->name('home');
 Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
 Route::get('/jobs/{job:slug}', [JobController::class, 'show'])->where('job', '(?!create$)[^/]+')->name('jobs.show');
+Route::get('/jobs/{job:slug}/circular', [JobController::class, 'circular'])->name('jobs.circular');
 Route::get('/language/{locale}', LocaleController::class)->name('language');
 Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
 Route::get('/companies/{user}', [CompanyController::class, 'show'])->name('companies.show');

@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 class Company extends Model
 {
     protected $fillable = [
-        'user_id', 'created_by', 'name', 'phone', 'email', 'website', 'address', 'description',
+        'user_id', 'created_by', 'name', 'type', 'phone', 'email', 'website', 'address', 'description',
     ];
+
+    public const TYPES = ['private', 'government'];
 
     protected $hidden = ['otp_hash'];
 
@@ -35,6 +37,11 @@ class Company extends Model
     public function isVerified(): bool
     {
         return ! is_null($this->phone_verified_at);
+    }
+
+    public function isGovernment(): bool
+    {
+        return $this->type === 'government';
     }
 
     public function scopeManageableBy(Builder $query, ?User $user): Builder
@@ -69,6 +76,10 @@ class Company extends Model
 
     public function maskedPhone(): string
     {
+        if (! $this->phone) {
+            return '—';
+        }
+
         return substr($this->phone, 0, 3).'*****'.substr($this->phone, -3);
     }
 }

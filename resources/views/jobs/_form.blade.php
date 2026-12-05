@@ -1,4 +1,4 @@
-<form method="POST" action="{{ $job->exists ? route('jobs.update', $job) : route('jobs.store') }}" class="mt-6 grid gap-4 rounded-2xl border bg-white p-6 md:grid-cols-2">
+<form method="POST" action="{{ $job->exists ? route('jobs.update', $job) : route('jobs.store') }}" enctype="multipart/form-data" class="mt-6 grid gap-4 rounded-2xl border bg-white p-6 md:grid-cols-2">
     @csrf
     @if($job->exists) @method('PUT') @endif
 
@@ -103,6 +103,110 @@
             </select>
         </label>
     @endif
+
+    @php
+        $oldPosts = old('posts', $job->posts ?? []);
+        $oldPosts = is_array($oldPosts) ? array_values($oldPosts) : [];
+        $circularOpen = old('category', $job->category) === 'Government'
+            || $job->is_circular
+            || collect(['circular_no', 'apply_url', 'source_url', 'age_limit', 'application_fee', 'application_start_at', 'deadline_time'])->contains(fn ($f) => filled(old($f)))
+            || ! empty($oldPosts)
+            || $errors->hasAny(['circular_no', 'apply_url', 'source_url', 'age_limit', 'application_fee', 'application_start_at', 'deadline_time', 'circular_file', 'posts', 'posts.*']);
+    @endphp
+    <details id="circular-details" class="group rounded-xl border border-green-200 bg-green-50/40 md:col-span-2" @if($circularOpen) open @endif>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
+            <span>
+                <span class="block font-bold text-slate-900">{{ __('Official circular details (Government jobs)') }}</span>
+                <span class="mt-0.5 block text-xs font-normal text-slate-600">{{ __('Advertisement number, application dates, official apply link, original circular and multiple posts. All optional.') }}</span>
+            </span>
+            <span class="text-xl text-green-700 transition group-open:rotate-45" aria-hidden="true">+</span>
+        </summary>
+        <div class="grid gap-4 border-t border-green-200 p-4 md:grid-cols-2">
+            <label class="text-sm font-semibold md:col-span-2">
+                {{ __('Advertisement / memo number') }}
+                <input type="text" name="circular_no" value="{{ old('circular_no', $job->circular_no) }}" maxlength="191" placeholder="31.20.3000.021.11.010.26-1083" class="mt-1 w-full rounded-lg border bg-white p-3 font-normal">
+                @error('circular_no')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+            </label>
+            <label class="text-sm font-semibold">
+                {{ __('Application starts') }}
+                <input type="datetime-local" name="application_start_at" value="{{ old('application_start_at', $job->application_start_at?->format('Y-m-d\TH:i')) }}" class="mt-1 w-full rounded-lg border bg-white p-3 font-normal">
+                @error('application_start_at')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+            </label>
+            <label class="text-sm font-semibold">
+                {{ __('Deadline time') }}
+                <input type="time" name="deadline_time" value="{{ old('deadline_time', $job->deadline_time ? substr($job->deadline_time, 0, 5) : null) }}" class="mt-1 w-full rounded-lg border bg-white p-3 font-normal">
+                <span class="mt-1 block text-xs font-normal text-slate-500">{{ __('Time on the deadline date, e.g. 11:45 PM.') }}</span>
+                @error('deadline_time')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+            </label>
+            <label class="text-sm font-semibold">
+                {{ __('Official apply link') }}
+                <input type="url" name="apply_url" value="{{ old('apply_url', $job->apply_url) }}" maxlength="500" placeholder="https://xxxx.teletalk.com.bd" class="mt-1 w-full rounded-lg border bg-white p-3 font-normal">
+                <span class="mt-1 block text-xs font-normal text-slate-500">{{ __('Candidates will apply on this website instead of Job Khobor.') }}</span>
+                @error('apply_url')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+            </label>
+            <label class="text-sm font-semibold">
+                {{ __('Source / notice link') }}
+                <input type="url" name="source_url" value="{{ old('source_url', $job->source_url) }}" maxlength="500" placeholder="https://www.feni.gov.bd" class="mt-1 w-full rounded-lg border bg-white p-3 font-normal">
+                @error('source_url')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+            </label>
+            <label class="text-sm font-semibold">
+                {{ __('Age limit') }}
+                <input type="text" name="age_limit" value="{{ old('age_limit', $job->age_limit) }}" maxlength="191" placeholder="{{ __('e.g. 18-32 years (as of 08-12-2026)') }}" class="mt-1 w-full rounded-lg border bg-white p-3 font-normal">
+                @error('age_limit')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+            </label>
+            <label class="text-sm font-semibold">
+                {{ __('Application fee') }}
+                <input type="text" name="application_fee" value="{{ old('application_fee', $job->application_fee) }}" maxlength="191" placeholder="{{ __('e.g. Tk 112 (grade 20), Tk 168 (grade 13-16)') }}" class="mt-1 w-full rounded-lg border bg-white p-3 font-normal">
+                @error('application_fee')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+            </label>
+            <div class="text-sm font-semibold md:col-span-2">
+                {{ __('Original circular (image or PDF)') }}
+                <input type="file" name="circular_file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="mt-1 block w-full rounded-lg border bg-white p-2 font-normal">
+                <span class="mt-1 block text-xs font-normal text-slate-500">{{ __('PDF, JPG, PNG or WebP, up to 5 MB.') }}</span>
+                @if($job->exists && $job->circular_file_path)
+                    <span class="mt-2 flex flex-wrap items-center gap-3 font-normal">
+                        <a href="{{ route('jobs.circular', $job) }}" target="_blank" rel="noopener" class="text-blue-700 underline">{{ __('Current circular file') }}</a>
+                        <label class="inline-flex items-center gap-1 text-red-700"><input type="checkbox" name="remove_circular_file" value="1"> {{ __('Remove') }}</label>
+                    </span>
+                @endif
+                @error('circular_file')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+            </div>
+
+            <div class="md:col-span-2">
+                <p class="text-sm font-semibold">{{ __('Posts in this circular') }}</p>
+                <p class="mt-0.5 text-xs text-slate-500">{{ __('For a circular with several posts, add one row per post. The total vacancies are calculated automatically if you leave "Number of vacancies" empty.') }}</p>
+                @error('posts')<span class="mt-1 block text-sm text-red-600">{{ $message }}</span>@enderror
+                @if($errors->has('posts.*'))<span class="mt-1 block text-sm text-red-600">{{ __('Please check the post rows.') }}</span>@endif
+                <div data-posts class="mt-3 space-y-3">
+                    @foreach($oldPosts as $i => $post)
+                        @include('jobs._post-row', ['i' => $i, 'post' => (array) $post])
+                    @endforeach
+                </div>
+                <template data-post-template>@include('jobs._post-row', ['i' => '__INDEX__', 'post' => []])</template>
+                <button type="button" data-add-post class="mt-3 rounded-lg border border-green-300 bg-white px-4 py-2 text-sm font-semibold text-green-800 hover:bg-green-50">+ {{ __('Add post') }}</button>
+            </div>
+        </div>
+    </details>
+    <script>
+    (function () {
+        var box = document.querySelector('[data-posts]');
+        var tpl = document.querySelector('[data-post-template]');
+        var next = {{ count($oldPosts) }};
+        document.querySelector('[data-add-post]').addEventListener('click', function () {
+            box.insertAdjacentHTML('beforeend', tpl.innerHTML.replace(/__INDEX__/g, String(next++)));
+        });
+        box.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-remove-post]');
+            if (btn) { btn.closest('[data-post-row]').remove(); }
+        });
+        var cat = document.querySelector('select[name="category"]');
+        if (cat) {
+            cat.addEventListener('change', function () {
+                if (cat.value === 'Government') { document.getElementById('circular-details').open = true; }
+            });
+        }
+    })();
+    </script>
 
     <label class="text-sm font-semibold md:col-span-2">
         {{ __('Job description') }}

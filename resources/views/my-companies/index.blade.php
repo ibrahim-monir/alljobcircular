@@ -16,14 +16,16 @@
             <div class="flex flex-wrap items-center gap-4 border-b p-4 last:border-b-0">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-700 to-indigo-600 text-lg font-black text-white">{{ mb_strtoupper(mb_substr($company->name, 0, 1)) }}</div>
                 <div class="min-w-0 flex-1">
-                    <p class="font-bold text-slate-900">{{ $company->name }}</p>
+                    <p class="font-bold text-slate-900">{{ $company->name }}
+                        @if($company->isGovernment())<span class="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800">{{ __('Government') }}</span>@endif
+                    </p>
                     <p class="text-sm text-slate-500">
-                        {{ $company->phone }} · {{ trans_choice(':count job|:count jobs', $company->jobs_count) }}
+                        {{ $company->phone ?: __('No phone') }} · {{ trans_choice(':count job|:count jobs', $company->jobs_count) }}
                         @if(auth()->user()->role === 'admin' && $company->owner) · {{ __('Owner') }}: {{ $company->owner->name }} @endif
                     </p>
                 </div>
                 @if($company->isVerified())
-                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">✓ {{ __('Phone verified') }}</span>
+                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">✓ {{ $company->isGovernment() ? __('Verified by admin') : __('Phone verified') }}</span>
                 @else
                     <a href="{{ route('my-companies.verify', $company) }}" class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-200">{{ __('Not verified — verify now') }}</a>
                 @endif

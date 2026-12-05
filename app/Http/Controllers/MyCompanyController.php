@@ -34,6 +34,14 @@ class MyCompanyController extends Controller
 
         $company = Company::create($data);
 
+        if ($company->isGovernment()) {
+            // Only admins can create government organizations (see validated()); they are trusted without an SMS OTP.
+            $this->markAsAdminVerified($company);
+
+            return redirect()->route('my-companies.index')
+                ->with('success', __('Government organization added. You can now post its circulars.'));
+        }
+
         return redirect()->route('my-companies.verify', $company)
             ->with('success', __('Company created. Verify its phone number to start posting jobs.'));
     }
@@ -52,6 +60,12 @@ class MyCompanyController extends Controller
 
         $phoneChanged = $data['phone'] !== $company->phone;
         $company->fill($data);
+        if ($company->isGovernment()) {
+            $phoneChanged = false;
+            if (! $company->isVerified()) {
+                $company->phone_verified_at = now();
+            }
+        }
         if ($phoneChanged) {
             $company->phone_verified_at = null;
             $company->otp_hash = null;
@@ -146,14 +160,19 @@ class MyCompanyController extends Controller
     {
         abort_unless($request->user()->role === 'admin', 403);
 
+        $this->markAsAdminVerified($company);
+
+        return redirect()->route('my-companies.index')->with('success', __('Company marked as verified by admin.'));
+    }
+
+    private function markAsAdminVerified(Company $company): void
+    {
         $company->forceFill([
             'phone_verified_at' => now(),
             'otp_hash' => null,
             'otp_expires_at' => null,
             'otp_attempts' => 0,
         ])->save();
-
-        return redirect()->route('my-companies.index')->with('success', __('Company marked as verified by admin.'));
     }
 
     private function authorizeCompany(Request $request, Company $company): void
@@ -163,16 +182,30 @@ class MyCompanyController extends Controller
 
     private function validated(Request $request): array
     {
+        $isAdmin = $request->user()->role === 'admin';
         $data = $request->validate([
             'name' => 'required|string|max:160',
-            'phone' => 'required|string|max:20',
+            'type' => 'nullable|in:'.implode(',', Company::TYPES),
+            'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
             'website' => 'nullable|url|max:255',
             'address' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:2000',
         ]);
 
-        $phone = Company::normalizePhone($data['phone']);
+        // Only admins may add government organizations; everyone else always creates a private company.
+        $data['type'] = $isAdmin && ($data['type'] ?? null) === 'government' ? 'government' : 'private';
+
+        if ($data['type'] === 'government') {
+            // Government offices often list a landline; keep whatever was entered (or nothing).
+            $data['phone'] = filled($data['phone'] ?? null)
+                ? (Company::normalizePhone($data['phone']) ?? trim($data['phone']))
+                : null;
+
+            return $data;
+        }
+
+        $phone = Company::normalizePhone($data['phone'] ?? null);
         if (! $phone) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'phone' => __('Enter a valid Bangladeshi mobile number, e.g. 01712345678.'),
