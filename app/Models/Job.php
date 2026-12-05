@@ -89,7 +89,7 @@ class Job extends Model {
     public function applications() { return $this->hasMany(Application::class); }
     public function scopePublished($query) { return $query->where('status','published')->whereDate('deadline','>=',now()->toDateString()); }
 
-    /** Logo to show for this job: the company's own logo, else the employer's profile logo (never for government jobs). */
+    /** Logo to show for this job: the company's own logo, else the Bangladesh Government seal for government jobs, else the employer's profile logo. */
     public function displayLogoUrl(): ?string
     {
         if ($url = $this->company?->logoUrl()) {
@@ -97,7 +97,11 @@ class Job extends Model {
         }
         $isGovt = $this->company?->isGovernment() || $this->category === 'Government';
 
-        return ! $isGovt && $this->employer?->role === 'employer' && $this->employer?->company_logo_path
+        if ($isGovt) {
+            return is_file(public_path('images/bd-govt-logo.png')) ? asset('images/bd-govt-logo.png') : null;
+        }
+
+        return $this->employer?->role === 'employer' && $this->employer?->company_logo_path
             ? route('companies.logo', $this->employer)
             : null;
     }
