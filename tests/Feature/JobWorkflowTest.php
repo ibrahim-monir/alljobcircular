@@ -120,7 +120,7 @@ class JobWorkflowTest extends TestCase
 
         $this->get(route('jobs.index'))
             ->assertOk()
-            ->assertSee('group flex min-h-36', false)
+            ->assertSee('group relative flex h-full flex-col items-center', false)
             ->assertSee(route('jobs.unsave', $job), false);
 
         $this->get(route('companies.show', $employer))

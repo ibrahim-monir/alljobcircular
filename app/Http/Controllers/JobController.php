@@ -171,7 +171,7 @@ class JobController extends Controller
             default => $query->orderByDesc('featured')->latest(),
         };
 
-        $jobs = $query->paginate(12)->withQueryString();
+        $jobs = $query->paginate(20)->withQueryString();
         $savedJobIds = [];
         if ($request->user()?->role === 'job_seeker') {
             $savedJobIds = $request->user()->savedJobs()
@@ -182,8 +182,14 @@ class JobController extends Controller
         }
         $categories = JobCategory::orderBy('name')->pluck('name');
         $jobInlineAds = Advertisement::activeAt('jobs_inline')->orderBy('id')->take(1)->get();
+        $categoryCounts = Job::published()
+            ->selectRaw('category, count(*) as jobs_count')
+            ->groupBy('category')
+            ->pluck('jobs_count', 'category');
+        $locations = Location::orderBy('name')->pluck('name');
+        $jobs->getCollection()->loadMissing('company:id,type', 'employer:id,role,company_logo_path');
 
-        return view('jobs.index', compact('jobs', 'categories', 'jobInlineAds', 'savedJobIds'));
+        return view('jobs.index', compact('jobs', 'categories', 'jobInlineAds', 'savedJobIds', 'categoryCounts', 'locations'));
     }
 
     public function show(Job $job)
