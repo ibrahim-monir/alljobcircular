@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @php
- $metaTitle = $job->title.' — '.$job->company_name;
+ $metaTitle = Str::contains($job->title, $job->company_name) ? $job->title : $job->title.' — '.$job->company_name;
  $metaDesc = $job->is_circular
   ? collect([
      $job->company_name,
