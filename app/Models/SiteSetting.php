@@ -22,7 +22,13 @@ class SiteSetting extends Model
         'latest_jobs_heading',
         'latest_jobs_heading_en',
         'latest_jobs_heading_bn',
+        'show_sector_ribbon',
     ];
+
+    protected function casts(): array
+    {
+        return ['show_sector_ribbon' => 'boolean'];
+    }
 
     public static function current(): self
     {

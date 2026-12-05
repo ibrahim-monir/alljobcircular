@@ -893,5 +893,8 @@
     "Logo": "লোগো",
     "No logo": "লোগো নেই",
     "PNG, JPG or WebP, up to 2 MB. A square image looks best.": "PNG, JPG বা WebP, সর্বোচ্চ ২ MB। বর্গাকার ছবি সবচেয়ে ভালো দেখায়।",
-    "Remove current logo": "বর্তমান লোগো মুছে ফেলুন"
+    "Remove current logo": "বর্তমান লোগো মুছে ফেলুন",
+    "Job listing": "চাকরির তালিকা",
+    "Show Government / Private ribbon on job cards": "চাকরির কার্ডে সরকারি / বেসরকারি ফিতা দেখান",
+    "The coloured corner ribbon on each card in the jobs list.": "চাকরির তালিকার প্রতিটি কার্ডের কোণে রঙিন ফিতা।"
 }

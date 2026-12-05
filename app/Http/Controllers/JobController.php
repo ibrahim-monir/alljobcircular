@@ -189,7 +189,7 @@ class JobController extends Controller
         $locations = Location::orderBy('name')->pluck('name');
         $jobs->getCollection()->loadMissing('company:id,type,logo_path,updated_at', 'employer:id,role,company_logo_path', 'latestUpdate');
 
-        return view('jobs.index', compact('jobs', 'categories', 'jobInlineAds', 'savedJobIds', 'categoryCounts', 'locations'));
+        return view('jobs.index', compact('jobs', 'categories', 'jobInlineAds', 'savedJobIds', 'categoryCounts', 'locations') + ['showSectorRibbon' => (bool) (\App\Models\SiteSetting::current()->show_sector_ribbon ?? true)]);
     }
 
     public function show(Job $job)

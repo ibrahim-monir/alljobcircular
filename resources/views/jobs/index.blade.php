@@ -48,7 +48,7 @@
  {{-- ===== Card grid ===== --}}
  <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
   @forelse($jobs as $job)
-   @include('jobs._archive-card', ['job' => $job, 'savedJobIds' => $savedJobIds])
+   @include('jobs._archive-card', ['job' => $job, 'savedJobIds' => $savedJobIds, 'showSectorRibbon' => $showSectorRibbon])
   @empty
    <div class="col-span-full flex flex-col items-center rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
     <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-7 w-7"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m21 21-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
