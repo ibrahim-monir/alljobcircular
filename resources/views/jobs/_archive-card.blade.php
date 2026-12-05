@@ -5,14 +5,17 @@
     $days = $job->deadline_at ? (int) floor(now()->diffInDays($job->deadline_at, false)) : null;
     $isSaved = in_array($job->id, $savedJobIds ?? [], true);
 @endphp
-<article class="group relative flex h-full flex-col items-center rounded-2xl bg-white px-3 pb-4 pt-5 text-center sm:px-4 sm:pb-5 sm:pt-6 shadow-[0_2px_10px_rgba(15,23,42,0.08)] ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-8px_rgba(14,107,67,0.28)] hover:ring-[#CFE3D6] motion-reduce:transform-none">
+<article class="group relative flex h-full flex-col items-center overflow-hidden rounded-2xl bg-white px-3 pb-4 pt-5 text-center sm:px-4 sm:pb-5 sm:pt-6 shadow-[0_2px_10px_rgba(15,23,42,0.08)] ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-8px_rgba(14,107,67,0.28)] hover:ring-[#CFE3D6] motion-reduce:transform-none">
+ {{-- Sector ribbon across the top-right corner --}}
+ <span class="pointer-events-none absolute -right-9 top-4 z-[5] w-32 rotate-45 py-1 text-center text-[11px] font-bold leading-4 tracking-wide text-white shadow-md sm:-right-8 sm:top-5 sm:text-xs {{ $isGovt ? 'bg-gradient-to-r from-[#0B5636] via-[#12894F] to-[#0B5636]' : 'bg-gradient-to-r from-blue-800 via-blue-600 to-blue-800' }}">{{ $isGovt ? __('Government') : __('Private') }}</span>
+
  @if($job->featured)
   <span class="absolute left-3 top-3 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800" title="{{ __('Featured') }}">★ {{ __('Featured') }}</span>
  @endif
 
  @auth
   @if(auth()->user()->role === 'job_seeker')
-   <form method="POST" action="{{ $isSaved ? route('jobs.unsave', $job) : route('jobs.save', $job) }}" class="absolute right-2 top-2 z-10">
+   <form method="POST" action="{{ $isSaved ? route('jobs.unsave', $job) : route('jobs.save', $job) }}" class="absolute left-2 z-10 {{ $job->featured ? 'top-9' : 'top-2' }}">
     @csrf
     @if($isSaved) @method('DELETE') @endif
     <button type="submit" class="rounded-full p-1.5 {{ $isSaved ? 'text-[#0E6B43]' : 'text-slate-300 hover:text-[#0E6B43]' }}" aria-label="{{ $isSaved ? __('Remove saved job') : __('Save Job') }}" title="{{ $isSaved ? __('Remove saved job') : __('Save Job') }}">
@@ -33,13 +36,8 @@
   @endif
  </span>
 
- {{-- Sector badge: government or private --}}
- <span class="mt-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 sm:text-xs {{ $isGovt ? 'bg-[#EAF4EE] text-[#0E6B43] ring-[#0E6B43]/20' : 'bg-blue-50 text-blue-700 ring-blue-600/20' }}">
-  <span class="h-1.5 w-1.5 rounded-full {{ $isGovt ? 'bg-[#0E6B43]' : 'bg-blue-600' }}" aria-hidden="true"></span>{{ $isGovt ? __('Government') : __('Private') }}
- </span>
-
  {{-- Office / company name --}}
- <div class="mt-3 flex min-h-[4rem] w-full items-center justify-center rounded-xl bg-[#F4F6F5] px-2 py-2 sm:mt-3 sm:min-h-[4.25rem] sm:px-3 sm:py-2.5">
+ <div class="mt-4 flex min-h-[4rem] w-full items-center justify-center rounded-xl bg-[#F4F6F5] px-2 py-2 sm:mt-5 sm:min-h-[4.25rem] sm:px-3 sm:py-2.5">
   <h3 class="line-clamp-2 text-sm font-semibold sm:text-[15px] leading-snug text-slate-900">
    <a href="{{ route('jobs.show', $job) }}" class="after:absolute after:inset-0 focus:outline-none" title="{{ $job->company_name }}">{{ $job->company_name }}</a>
   </h3>
