@@ -33,8 +33,13 @@
   @endif
  </span>
 
+ {{-- Sector badge: government or private --}}
+ <span class="mt-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 sm:text-xs {{ $isGovt ? 'bg-[#EAF4EE] text-[#0E6B43] ring-[#0E6B43]/20' : 'bg-blue-50 text-blue-700 ring-blue-600/20' }}">
+  <span class="h-1.5 w-1.5 rounded-full {{ $isGovt ? 'bg-[#0E6B43]' : 'bg-blue-600' }}" aria-hidden="true"></span>{{ $isGovt ? __('Government') : __('Private') }}
+ </span>
+
  {{-- Office / company name --}}
- <div class="mt-4 flex min-h-[4rem] w-full items-center justify-center rounded-xl bg-[#F4F6F5] px-2 py-2 sm:mt-5 sm:min-h-[4.25rem] sm:px-3 sm:py-2.5">
+ <div class="mt-3 flex min-h-[4rem] w-full items-center justify-center rounded-xl bg-[#F4F6F5] px-2 py-2 sm:mt-3 sm:min-h-[4.25rem] sm:px-3 sm:py-2.5">
   <h3 class="line-clamp-2 text-sm font-semibold sm:text-[15px] leading-snug text-slate-900">
    <a href="{{ route('jobs.show', $job) }}" class="after:absolute after:inset-0 focus:outline-none" title="{{ $job->company_name }}">{{ $job->company_name }}</a>
   </h3>
