@@ -19,9 +19,10 @@ class SeoController extends Controller
             ->select(['id', 'updated_at'])
             ->get();
 
-        return response()
-            ->view('seo.sitemap', compact('jobs', 'companies', 'articles'))
-            ->header('Content-Type', 'application/xml; charset=UTF-8');
+        // The XML declaration is added here: inside Blade, "<?xml" breaks on servers with short_open_tag on.
+        $xml = '<'.'?xml version="1.0" encoding="UTF-8"?'.'>'."\n".view('seo.sitemap', compact('jobs', 'companies', 'articles'))->render();
+
+        return response($xml)->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 
     public function robots()
