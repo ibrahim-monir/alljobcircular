@@ -158,6 +158,35 @@ class GovernmentCircularTest extends TestCase
         $this->assertSame(0, Job::count());
     }
 
+    public function test_live_circular_page_has_valid_job_posting_schema(): void
+    {
+        $admin = $this->user('admin');
+        $company = Company::create(['name' => 'DC Office Feni', 'type' => 'government', 'created_by' => $admin->id]);
+        $job = Job::create([
+            'employer_id' => $admin->id, 'company_id' => $company->id, 'company_name' => 'DC Office Feni',
+            'title' => 'Office Support Staff Recruitment', 'slug' => 'oss-'.Str::random(5), 'category' => 'Government',
+            'job_type' => 'Full-time', 'location' => 'Feni', 'vacancies' => 12, 'description' => 'Apply now.',
+            'deadline' => now()->addDays(10)->toDateString(), 'deadline_time' => '23:45', 'status' => 'published',
+            'circular_no' => 'ADV-1083', 'posts' => [['title' => 'Office Support Staff', 'vacancies' => 10, 'salary' => 'Grade-20']],
+        ]);
+
+        $html = $this->get(route('jobs.show', $job))->assertOk()->getContent();
+        preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+        $posting = collect($m[1])->map(fn ($j) => json_decode($j, true))->firstWhere('@type', 'JobPosting');
+
+        $this->assertNotNull($posting);
+        $this->assertSame('FULL_TIME', $posting['employmentType']);
+        $this->assertSame(12, $posting['totalJobOpenings']);
+        $this->assertSame('ADV-1083', $posting['identifier']['value']);
+        $this->assertStringContainsString('23:45:00+06:00', $posting['validThrough']);
+        $this->assertStringContainsString('Office Support Staff', $posting['description']);
+        $this->assertStringContainsString('og:type" content="article"', $html);
+
+        // Closing time already passed today: page still opens, but Google must not get an expired posting.
+        $job->update(['deadline' => now()->toDateString(), 'deadline_time' => now()->subMinute()->format('H:i')]);
+        $this->get(route('jobs.show', $job))->assertOk()->assertDontSee('"JobPosting"', false);
+    }
+
     private function user(string $role): User
     {
         $user = User::create([

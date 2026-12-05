@@ -1,8 +1,20 @@
 @extends('layouts.app')
-@section('title',$job->title.' | Job Khobor')
-@section('description',Str::limit(strip_tags($job->description),155))
+@php
+ $metaTitle = $job->title.' — '.$job->company_name;
+ $metaDesc = $job->is_circular
+  ? collect([
+     $job->company_name,
+     $job->vacancies ? __('Vacancies').': '.$job->vacancies : null,
+     $job->deadline_at ? __('Deadline').': '.$job->deadline_at->translatedFormat('d M Y') : null,
+     $job->apply_url ? __('Apply online') : null,
+    ])->filter()->implode(' · ')
+  : Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags($job->description))), 155);
+@endphp
+@section('title', $metaTitle.' | Job Khobor')
+@section('description', $metaDesc)
+@section('og_type', 'article')
 @push('head')
-<script type="application/ld+json">{!! json_encode(['@context'=>'https://schema.org/','@type'=>'JobPosting','title'=>$job->title,'description'=>strip_tags($job->description),'datePosted'=>$job->created_at->toDateString(),'validThrough'=>$job->deadline->toISOString(),'employmentType'=>$job->job_type,'hiringOrganization'=>['@type'=>'Organization','name'=>$job->company_name],'jobLocation'=>['@type'=>'Place','address'=>['@type'=>'PostalAddress','addressLocality'=>$job->location,'addressCountry'=>'BD']]], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT) !!}</script>
+@include('jobs._schema')
 @endpush
 @section('content')
 @include('jobs._switcher')
