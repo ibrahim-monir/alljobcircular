@@ -190,7 +190,22 @@ class JobController extends Controller
     {
         abort_unless($job->status === 'published' && $job->deadline?->endOfDay()->isFuture(), 404);
 
-        return view('jobs.show', compact('job'));
+        // For the "switch to another job" bar and the related-jobs strip.
+        $related = Job::published()
+            ->where('id', '!=', $job->id)
+            ->where('category', $job->category)
+            ->orderByDesc('featured')
+            ->orderBy('deadline')
+            ->take(12)
+            ->get();
+        $categoryCounts = Job::published()
+            ->selectRaw('category, count(*) as jobs_count')
+            ->groupBy('category')
+            ->pluck('jobs_count', 'category');
+        $categories = JobCategory::orderBy('name')->pluck('name');
+        $locations = Location::orderBy('name')->pluck('name');
+
+        return view('jobs.show', compact('job', 'related', 'categoryCounts', 'categories', 'locations'));
     }
 
     /** Serves the uploaded original circular (image or PDF) of a live listing. */

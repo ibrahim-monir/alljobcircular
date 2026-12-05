@@ -36,7 +36,7 @@
   <nav aria-label="{{ __('Breadcrumb') }}" class="flex flex-wrap items-center gap-2 text-sm text-slate-500">
    <a class="hover:text-[#0E6B43]" href="{{ route('home') }}">{{ __('Home') }}</a>
    <span aria-hidden="true">/</span>
-   <a class="hover:text-[#0E6B43]" href="{{ route('jobs.index', ['category' => $job->category]) }}">{{ $job->category }}</a>
+   <a class="hover:text-[#0E6B43]" href="{{ route('jobs.index', ['category' => $job->category]) }}">{{ __($job->category) }}</a>
   </nav>
 
   <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end">
@@ -260,6 +260,8 @@
   @endif
  </aside>
 </div>
+
+@include('jobs._related')
 
 @if($job->apply_url && $status !== 'closed')
 <div class="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCE5DF] bg-white/95 px-4 py-3 backdrop-blur lg:hidden">

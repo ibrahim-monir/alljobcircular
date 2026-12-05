@@ -5,6 +5,7 @@
 <script type="application/ld+json">{!! json_encode(['@context'=>'https://schema.org/','@type'=>'JobPosting','title'=>$job->title,'description'=>strip_tags($job->description),'datePosted'=>$job->created_at->toDateString(),'validThrough'=>$job->deadline->toISOString(),'employmentType'=>$job->job_type,'hiringOrganization'=>['@type'=>'Organization','name'=>$job->company_name],'jobLocation'=>['@type'=>'Place','address'=>['@type'=>'PostalAddress','addressLocality'=>$job->location,'addressCountry'=>'BD']]], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT) !!}</script>
 @endpush
 @section('content')
+@include('jobs._switcher')
 @if($job->is_circular)
 @include('jobs._circular')
 @else
@@ -321,6 +322,7 @@
   </section>
  </aside>
 </div>
+@include('jobs._related')
 @if($job->apply_url && $job->application_status !== 'closed')
 <div class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
  <div class="mx-auto flex max-w-xl items-center gap-3">
