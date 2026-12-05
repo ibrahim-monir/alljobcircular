@@ -132,6 +132,8 @@
 <div class="container mx-auto grid gap-8 px-4 py-10 lg:grid-cols-[minmax(0,1fr)_340px]">
  <div class="min-w-0 space-y-10">
 
+  @include('jobs._updates')
+
   @if(!empty($posts))
   <section aria-labelledby="posts-heading">
    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#DCE5DF] pb-3">

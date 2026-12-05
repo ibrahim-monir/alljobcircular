@@ -45,6 +45,7 @@
     <a class="whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition {{ request()->routeIs('job-seekers.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}" href="{{ route('job-seekers.index') }}">{{ __('Candidates') }}</a>
     <a class="whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition {{ request('category') === 'Government' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}" href="{{ route('jobs.index',['category'=>'Government']) }}">{{ __('Government Jobs') }}</a>
     <a class="whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition {{ request('category') === 'Private' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}" href="{{ route('jobs.index',['category'=>'Private']) }}">{{ __('Private Jobs') }}</a>
+    <a class="whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition {{ request()->routeIs('updates.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}" href="{{ route('updates.index') }}">{{ __('Admit & Results') }}</a>
    </nav>
 
    <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 xl:col-start-3 xl:justify-self-end xl:ml-0">
@@ -68,6 +69,7 @@
    <a class="shrink-0 rounded-full px-3 py-2 transition {{ request()->routeIs('job-seekers.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}" href="{{ route('job-seekers.index') }}">{{ __('Candidates') }}</a>
    <a class="shrink-0 rounded-full px-3 py-2 transition {{ request('category') === 'Government' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}" href="{{ route('jobs.index',['category'=>'Government']) }}">{{ __('Government Jobs') }}</a>
    <a class="shrink-0 rounded-full px-3 py-2 transition {{ request('category') === 'Private' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}" href="{{ route('jobs.index',['category'=>'Private']) }}">{{ __('Private Jobs') }}</a>
+   <a class="shrink-0 rounded-full px-3 py-2 transition {{ request()->routeIs('updates.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}" href="{{ route('updates.index') }}">{{ __('Admit & Results') }}</a>
   </nav>
  </div>
 </header>
@@ -104,6 +106,7 @@
      <li><a class="transition hover:text-white" href="{{ route('jobs.index') }}">{{ __('All Jobs') }}</a></li>
      <li><a class="transition hover:text-white" href="{{ route('jobs.index', ['category' => 'Government']) }}">{{ __('Government Jobs') }}</a></li>
      <li><a class="transition hover:text-white" href="{{ route('jobs.index', ['category' => 'Private']) }}">{{ __('Private Jobs') }}</a></li>
+     <li><a class="transition hover:text-white" href="{{ route('updates.index') }}">{{ __('Admit & Results') }}</a></li>
      <li><a class="transition hover:text-white" href="{{ route('articles.index') }}">{{ __('Career Articles') }}</a></li>
      <li><a class="transition hover:text-white" href="{{ route('register') }}">{{ __('Create Account') }}</a></li>
     </ul>

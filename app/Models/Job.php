@@ -89,6 +89,21 @@ class Job extends Model {
     public function applications() { return $this->hasMany(Application::class); }
     public function scopePublished($query) { return $query->where('status','published')->whereDate('deadline','>=',now()->toDateString()); }
 
+    public function savedBy()
+    {
+        return $this->belongsToMany(User::class, 'saved_jobs')->withTimestamps();
+    }
+
+    public function updates()
+    {
+        return $this->hasMany(JobUpdate::class)->latest();
+    }
+
+    public function latestUpdate()
+    {
+        return $this->hasOne(JobUpdate::class)->latestOfMany();
+    }
+
     public function company()
     {
         return $this->belongsTo(Company::class);
