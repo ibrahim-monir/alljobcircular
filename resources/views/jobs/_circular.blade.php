@@ -99,7 +99,7 @@
     @if($lead)<span class="absolute top-1 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#0E6B43] shadow" style="left: {{ $lead }}%"></span>@endif
     <span class="absolute top-1 h-4 w-4 -translate-y-1/2 translate-x-[-100%] rounded-full border-[3px] border-white {{ $urgent ? 'bg-[#C8102E]' : 'bg-[#13261D]' }} shadow" style="left: 100%"></span>
     @if($status !== 'closed')
-     <span class="absolute -top-8 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#13261D] px-2 py-0.5 text-[11px] font-semibold text-white after:absolute after:left-1/2 after:top-full after:-translate-x-1/2 after:border-4 after:border-transparent after:border-t-[#13261D]" style="left: {{ min(94, max(4, $todayPct)) }}%">{{ __('Today') }}</span>
+     <span class="absolute -top-8 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#13261D] px-2 py-0.5 text-[11px] font-semibold text-white after:absolute after:left-1/2 after:top-full after:-translate-x-1/2 after:border-4 after:border-transparent after:border-t-[#13261D]" style="left: {{ min(94, max(4, $todayPct)) }}%">{{ app()->getLocale() === 'bn' ? 'আজ' : 'Today' }}</span>
     @endif
    </div>
    <dl class="mt-4 space-y-2 text-sm sm:hidden">
