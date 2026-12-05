@@ -795,5 +795,17 @@
     "Official website": "অফিসিয়াল ওয়েবসাইট",
     "Add government organization": "সরকারি প্রতিষ্ঠান যোগ করুন",
     "Download": "ডাউনলোড",
-    "If the circular does not appear above (some mobile browsers), tap \"Open PDF\".": "ওপরে বিজ্ঞপ্তি দেখা না গেলে (কিছু মোবাইল ব্রাউজারে), \"PDF খুলুন\" চাপুন।"
+    "If the circular does not appear above (some mobile browsers), tap \"Open PDF\".": "ওপরে বিজ্ঞপ্তি দেখা না গেলে (কিছু মোবাইল ব্রাউজারে), \"PDF খুলুন\" চাপুন।",
+    "Opens in :n days": "আবেদন শুরু হবে :n দিন পরে",
+    "Opens soon": "আবেদন শিগগির শুরু হবে",
+    "Applications closed": "আবেদনের সময় শেষ",
+    ":n days left": "আর :n দিন বাকি",
+    "Closes in :n hours": "আর :n ঘণ্টা বাকি",
+    "Read the original circular": "মূল বিজ্ঞপ্তি পড়ুন",
+    "in :n posts": ":nটি পদে",
+    "Already open": "চলছে",
+    ":posts posts, :seats vacancies in total": "মোট :postsটি পদে :seats জন",
+    ":count vacancy|:count vacancies": ":count জন",
+    "Pay scale": "বেতন স্কেল",
+    "Apply": "আবেদন"
 }

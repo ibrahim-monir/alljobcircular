@@ -16,9 +16,16 @@
   </nav>
   <div class="mt-7 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
    <div class="flex min-w-0 items-start gap-4">
+    @php $isGovt = $job->company?->isGovernment() || $job->category === 'Government'; @endphp
+    @if($isGovt)
+    <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-700 to-emerald-600 text-white shadow-lg shadow-green-900/20" aria-hidden="true">
+     <svg viewBox="0 0 24 24" fill="none" class="h-7 w-7"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2.5 8 12 3l9.5 5H2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    @else
     <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-xl font-black text-white shadow-lg shadow-blue-900/15">
      {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($job->company_name, 0, 1)) }}
     </span>
+    @endif
     <div class="min-w-0">
      <p class="truncate text-sm font-semibold text-slate-600">{{ $job->company_name }}</p>
      <h1 class="mt-1 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{{ $job->title }}</h1>
@@ -44,22 +51,101 @@
      </div>
     </div>
    </div>
+   @php
+    $status = $job->application_status;
+    $deadlineAt = $job->deadline_at;
+    $hoursLeft = $deadlineAt ? (int) floor(now()->diffInHours($deadlineAt, false)) : null;
+    $daysLeft = $deadlineAt ? (int) floor(now()->diffInDays($deadlineAt, false)) : null;
+    $opensIn = $job->application_start_at ? (int) ceil(now()->diffInDays($job->application_start_at, false)) : null;
+    $statusText = match ($status) {
+        'upcoming' => $opensIn > 1 ? __('Opens in :n days', ['n' => $opensIn]) : __('Opens soon'),
+        'closed' => __('Applications closed'),
+        default => $daysLeft >= 1 ? __(':n days left', ['n' => $daysLeft]) : __('Closes in :n hours', ['n' => max(1, $hoursLeft)]),
+    };
+    $statusClass = match ($status) {
+        'upcoming' => 'bg-amber-100 text-amber-800 ring-amber-200',
+        'closed' => 'bg-slate-200 text-slate-700 ring-slate-300',
+        default => $daysLeft !== null && $daysLeft < 3 ? 'bg-red-100 text-red-700 ring-red-200' : 'bg-emerald-100 text-emerald-800 ring-emerald-200',
+    };
+   @endphp
    <div class="flex flex-col gap-3 sm:flex-row sm:items-center lg:shrink-0 lg:flex-col lg:items-end">
-    @if($job->application_start_at)
-     <p class="text-sm text-slate-600"><span class="font-semibold">{{ __('Application starts') }}:</span> {{ $job->application_start_at->translatedFormat('d M Y, h:i A') }}</p>
+    <span class="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-sm font-bold ring-1 {{ $statusClass }}">
+     <span class="h-2 w-2 rounded-full bg-current @if($status === 'open') animate-pulse @endif" aria-hidden="true"></span>
+     {{ $statusText }}
+    </span>
+    @if($job->apply_url)
+     <a href="{{ $job->apply_url }}" target="_blank" rel="noopener nofollow" class="inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-green-900/20 transition hover:-translate-y-0.5 hover:bg-green-800 hover:shadow-lg">
+      {{ __('Apply on the official website') }}
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4"><path d="M8 4H4v12h12v-4M11 3h6v6m0-6-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+     </a>
+     @if($job->circular_file_path)
+      <a href="#circular" class="text-sm font-semibold text-blue-700 hover:text-blue-900">{{ __('Read the original circular') }} ↓</a>
+     @endif
+    @else
+     <p class="text-sm text-slate-600"><span class="font-semibold">{{ __('Application deadline') }}:</span> {{ $job->deadline_label }}</p>
+     <a href="#apply-panel" class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-900/15 transition hover:-translate-y-0.5 hover:bg-blue-800 hover:shadow-lg">
+      {{ __('Apply Now') }}
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+     </a>
     @endif
-    <p class="text-sm text-slate-600"><span class="font-semibold">{{ __('Application deadline') }}:</span> {{ $job->deadline_label }}</p>
-    <a href="#apply-panel" class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-900/15 transition hover:-translate-y-0.5 hover:bg-blue-800 hover:shadow-lg">
-     {{ __('Apply Now') }}
-     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </a>
    </div>
   </div>
+  @if($job->is_circular)
+  @php $postCount = count($job->posts ?? []); @endphp
+  <div class="mt-6 grid grid-cols-2 gap-3 sm:mt-8 lg:grid-cols-4">
+   <div class="rounded-xl border border-white bg-white/80 p-4 shadow-sm backdrop-blur">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Vacancies') }}</p>
+    <p class="mt-1 text-2xl font-black text-slate-900">{{ $job->vacancies ?: '—' }}</p>
+    @if($postCount)<p class="text-xs text-slate-500">{{ __('in :n posts', ['n' => $postCount]) }}</p>@endif
+   </div>
+   <div class="rounded-xl border border-white bg-white/80 p-4 shadow-sm backdrop-blur">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Application starts') }}</p>
+    <p class="mt-1 text-lg font-black text-slate-900">{{ $job->application_start_at ? $job->application_start_at->translatedFormat('d M Y') : __('Already open') }}</p>
+    @if($job->application_start_at)<p class="text-xs text-slate-500">{{ $job->application_start_at->translatedFormat('h:i A') }}</p>@endif
+   </div>
+   <div class="rounded-xl border border-white bg-white/80 p-4 shadow-sm backdrop-blur">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Application deadline') }}</p>
+    <p class="mt-1 text-lg font-black text-slate-900">{{ $job->deadline->translatedFormat('d M Y') }}</p>
+    <p class="text-xs text-slate-500">{{ $job->deadline_time ? \Illuminate\Support\Carbon::parse($job->deadline_time)->translatedFormat('h:i A') : '' }}</p>
+   </div>
+   <div class="rounded-xl border border-white bg-white/80 p-4 shadow-sm backdrop-blur">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $job->age_limit ? __('Age limit') : __('Salary') }}</p>
+    <p class="mt-1 text-base font-bold leading-snug text-slate-900">{{ $job->age_limit ?: __($job->salary_label) }}</p>
+   </div>
+  </div>
+  @endif
  </div>
 </section>
 
 <div class="container mx-auto grid gap-6 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:py-10">
  <div class="min-w-0 space-y-6">
+ @if(!empty($job->posts))
+ <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+  <div class="flex flex-wrap items-end justify-between gap-2">
+   <h2 class="text-xl font-black text-slate-900">{{ __('Posts & vacancies') }}</h2>
+   @if($job->vacancies)<p class="text-sm font-semibold text-slate-600">{{ __(':posts posts, :seats vacancies in total', ['posts' => count($job->posts), 'seats' => $job->vacancies]) }}</p>@endif
+  </div>
+  <ol class="mt-5 space-y-3">
+   @foreach($job->posts as $post)
+    @php $grade = $post['salary'] ?? null; $gradeShort = $grade ? trim(\Illuminate\Support\Str::before($grade, '(')) : null; $gradePay = $grade && str_contains($grade, '(') ? trim(\Illuminate\Support\Str::between($grade, '(', ')')) : null; @endphp
+    <li class="flex gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-blue-200 hover:bg-blue-50/30 sm:gap-4">
+     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">{{ $loop->iteration }}</span>
+     <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+       <h3 class="font-bold text-slate-900">{{ $post['title'] ?? '' }}</h3>
+       <div class="flex flex-wrap items-center gap-2">
+        @if(!empty($post['vacancies']))<span class="rounded-full bg-blue-700 px-3 py-1 text-xs font-bold text-white">{{ trans_choice(':count vacancy|:count vacancies', (int) $post['vacancies']) }}</span>@endif
+        @if($gradeShort)<span class="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800 ring-1 ring-green-200">{{ $gradeShort }}</span>@endif
+       </div>
+      </div>
+      @if($gradePay)<p class="mt-1 text-sm font-semibold text-slate-700">{{ __('Pay scale') }}: ৳{{ $gradePay }}</p>@endif
+      @if(!empty($post['qualification']))<p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{{ $post['qualification'] }}</p>@endif
+     </div>
+    </li>
+   @endforeach
+  </ol>
+ </section>
+ @endif
  @if($job->circular_file_path)
  <section id="circular" class="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
@@ -82,33 +168,6 @@
     <img src="{{ route('jobs.circular', $job) }}" alt="{{ __('Original circular') }}: {{ $job->title }}" loading="lazy" class="mx-auto w-full max-w-4xl rounded border bg-white">
    </a>
   @endif
- </section>
- @endif
- @if(!empty($job->posts))
- <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-  <h2 class="text-xl font-black text-slate-900">{{ __('Posts & vacancies') }}</h2>
-  <div class="mt-4 overflow-x-auto">
-   <table class="w-full min-w-[520px] text-left text-sm">
-    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-     <tr><th class="p-3">#</th><th class="p-3">{{ __('Post') }}</th><th class="p-3 text-center">{{ __('Vacancies') }}</th><th class="p-3">{{ __('Grade / pay scale') }}</th></tr>
-    </thead>
-    <tbody class="divide-y divide-slate-100">
-     @foreach($job->posts as $post)
-      <tr class="align-top">
-       <td class="p-3 text-slate-400">{{ $loop->iteration }}</td>
-       <td class="p-3"><span class="font-semibold text-slate-900">{{ $post['title'] ?? '' }}</span>
-        @if(!empty($post['qualification']))<span class="mt-1 block whitespace-pre-line text-xs leading-5 text-slate-500">{{ $post['qualification'] }}</span>@endif
-       </td>
-       <td class="p-3 text-center font-semibold text-slate-800">{{ $post['vacancies'] ?? '—' }}</td>
-       <td class="p-3 text-slate-600">{{ $post['salary'] ?? '—' }}</td>
-      </tr>
-     @endforeach
-    </tbody>
-    @if($job->vacancies)
-    <tfoot><tr class="border-t-2 border-slate-200 font-bold text-slate-900"><td></td><td class="p-3">{{ __('Total') }}</td><td class="p-3 text-center">{{ $job->vacancies }}</td><td></td></tr></tfoot>
-    @endif
-   </table>
-  </div>
  </section>
  @endif
  <section class="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -259,4 +318,16 @@
   </section>
  </aside>
 </div>
+@if($job->apply_url && $job->application_status !== 'closed')
+<div class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
+ <div class="mx-auto flex max-w-xl items-center gap-3">
+  <div class="min-w-0 flex-1">
+   <p class="truncate text-xs text-slate-500">{{ __('Application deadline') }}</p>
+   <p class="truncate text-sm font-bold text-slate-900">{{ $job->deadline_label }}</p>
+  </div>
+  <a href="{{ $job->apply_url }}" target="_blank" rel="noopener nofollow" class="shrink-0 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-bold text-white">{{ __('Apply') }} ↗</a>
+ </div>
+</div>
+<div class="h-20 lg:hidden" aria-hidden="true"></div>
+@endif
 @endsection

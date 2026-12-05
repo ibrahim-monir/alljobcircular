@@ -35,6 +35,29 @@ class Job extends Model {
         return $label;
     }
 
+    /** Exact closing moment: deadline date plus deadline time, or end of that day. */
+    public function getDeadlineAtAttribute(): ?\Illuminate\Support\Carbon
+    {
+        if (! $this->deadline) {
+            return null;
+        }
+        $at = $this->deadline->copy();
+
+        return $this->deadline_time
+            ? $at->setTimeFromTimeString($this->deadline_time)
+            : $at->endOfDay();
+    }
+
+    /** 'upcoming' (not open yet), 'open' or 'closed'. */
+    public function getApplicationStatusAttribute(): string
+    {
+        if ($this->deadline_at && $this->deadline_at->isPast()) {
+            return 'closed';
+        }
+
+        return $this->application_start_at && $this->application_start_at->isFuture() ? 'upcoming' : 'open';
+    }
+
     public function circularFileIsPdf(): bool
     {
         return str_ends_with(strtolower((string) $this->circular_file_path), '.pdf');
