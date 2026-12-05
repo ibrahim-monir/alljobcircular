@@ -194,7 +194,8 @@ class JobController extends Controller
 
     public function show(Job $job)
     {
-        abort_unless($job->status === 'published' && $job->deadline?->endOfDay()->isFuture(), 404);
+        // Expired jobs stay reachable by direct URL (and indexable); only the listings hide them.
+        abort_unless($job->status === 'published', 404);
 
         // For the "switch to another job" bar and the related-jobs strip.
         $related = Job::published()
@@ -222,7 +223,7 @@ class JobController extends Controller
         abort_unless(
             $job->circular_file_path
                 && Storage::disk('local')->exists($job->circular_file_path)
-                && ($canManage || ($job->status === 'published' && $job->deadline?->endOfDay()->isFuture())),
+                && ($canManage || $job->status === 'published'),
             404
         );
 

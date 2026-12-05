@@ -18,6 +18,14 @@
 @endpush
 @section('content')
 @include('jobs._switcher')
+@if($job->application_status === 'closed')
+<div class="border-b border-red-200 bg-red-50">
+ <div class="container mx-auto flex items-start gap-3 px-4 py-3 text-sm text-red-800">
+  <span class="mt-0.5 shrink-0 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">{{ __('Expired') }}</span>
+  <p>{{ __('The application deadline for this job has passed. Applications are closed; the details are kept for reference only.') }}</p>
+ </div>
+</div>
+@endif
 @if($job->is_circular)
 @include('jobs._circular')
 @else
@@ -79,7 +87,7 @@
     $opensIn = $job->application_start_at ? (int) ceil(now()->diffInDays($job->application_start_at, false)) : null;
     $statusText = match ($status) {
         'upcoming' => $opensIn > 1 ? __('Opens in :n days', ['n' => $opensIn]) : __('Opens soon'),
-        'closed' => __('Applications closed'),
+        'closed' => __('Expired'),
         default => $daysLeft >= 1 ? __(':n days left', ['n' => $daysLeft]) : __('Closes in :n hours', ['n' => max(1, $hoursLeft)]),
     };
     $statusClass = match ($status) {
@@ -93,7 +101,10 @@
      <span class="h-2 w-2 rounded-full bg-current @if($status === 'open') animate-pulse @endif" aria-hidden="true"></span>
      {{ $statusText }}
     </span>
-    @if($job->apply_url)
+    @if($status === 'closed')
+     <p class="text-sm text-slate-600"><span class="font-semibold">{{ __('Application deadline') }}:</span> {{ $job->deadline_label }}</p>
+     <span class="inline-flex cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-6 py-3 text-sm font-bold text-slate-500" aria-disabled="true">{{ __('Applications closed') }}</span>
+    @elseif($job->apply_url)
      <a href="{{ $job->apply_url }}" target="_blank" rel="noopener nofollow" class="inline-flex items-center justify-center gap-2 rounded-lg bg-green-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-green-900/20 transition hover:-translate-y-0.5 hover:bg-green-800 hover:shadow-lg">
       {{ __('Apply on the official website') }}
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4"><path d="M8 4H4v12h12v-4M11 3h6v6m0-6-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -270,7 +281,10 @@
     @endif
    @endauth
    <h2 class="text-lg font-black text-slate-900">{{ __('Apply for this job') }}</h2>
-   @if($job->apply_url)
+   @if($job->application_status === 'closed')
+    <p class="mt-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">{{ __('The application deadline for this job has passed. Applications are closed; the details are kept for reference only.') }}</p>
+    <span class="mt-4 block cursor-not-allowed rounded-lg bg-slate-200 p-3 text-center font-bold text-slate-500" aria-disabled="true">{{ __('Applications closed') }}</span>
+   @elseif($job->apply_url)
     @if($job->application_start_at && $job->application_start_at->isFuture())
      <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ __('Online application opens on :date.', ['date' => $job->application_start_at->translatedFormat('d M Y, h:i A')]) }}</p>
     @endif

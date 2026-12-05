@@ -10,7 +10,8 @@ class SeoController extends Controller
 {
     public function sitemap()
     {
-        $jobs = Job::published()->select(['slug', 'updated_at'])->latest()->get();
+        // Expired jobs stay in the sitemap: their pages remain live and indexable.
+        $jobs = Job::where('status', 'published')->select(['slug', 'updated_at'])->latest()->get();
         $articles = Article::published()->select(['slug', 'updated_at'])->latest('published_at')->get();
         $companies = User::where('role', 'employer')
             ->where('is_active', true)

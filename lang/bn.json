@@ -896,5 +896,7 @@
     "Remove current logo": "বর্তমান লোগো মুছে ফেলুন",
     "Job listing": "চাকরির তালিকা",
     "Show Government / Private ribbon on job cards": "চাকরির কার্ডে সরকারি / বেসরকারি ফিতা দেখান",
-    "The coloured corner ribbon on each card in the jobs list.": "চাকরির তালিকার প্রতিটি কার্ডের কোণে রঙিন ফিতা।"
+    "The coloured corner ribbon on each card in the jobs list.": "চাকরির তালিকার প্রতিটি কার্ডের কোণে রঙিন ফিতা।",
+    "Expired": "মেয়াদোত্তীর্ণ",
+    "The application deadline for this job has passed. Applications are closed; the details are kept for reference only.": "এই চাকরির আবেদনের সময়সীমা শেষ হয়ে গেছে। এখন আর আবেদন করা যাবে না; তথ্যগুলো শুধু রেফারেন্সের জন্য রাখা হয়েছে।"
 }
