@@ -10,7 +10,7 @@
     $urgent = $status === 'open' && $daysLeft !== null && $daysLeft < 3;
     $statusText = match ($status) {
         'upcoming' => $opensIn > 1 ? __('Opens in :n days', ['n' => $opensIn]) : __('Opens soon'),
-        'closed' => __('Applications closed'),
+        'closed' => __('Expired'),
         default => $daysLeft >= 1 ? __(':n days left', ['n' => $daysLeft]) : __('Closes in :n hours', ['n' => max(1, $hoursLeft)]),
     };
 
@@ -83,6 +83,8 @@
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4"><path d="M8 4H4v12h12v-4M11 3h6v6m0-6-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
      </a>
      <p class="mt-2 text-center text-xs text-slate-500">{{ $applyHost }}</p>
+    @elseif($status === 'closed')
+     <span class="mt-4 flex cursor-not-allowed items-center justify-center rounded-xl bg-slate-200 px-5 py-3.5 font-semibold text-slate-500" aria-disabled="true">{{ __('Applications closed') }}</span>
     @elseif(! $job->apply_url)
      <a href="#apply-panel" class="mt-4 flex items-center justify-center rounded-xl bg-[#0E6B43] px-5 py-3.5 font-semibold text-white hover:bg-[#0B5636]">{{ __('Apply Now') }}</a>
     @endif
@@ -236,6 +238,9 @@
    @endauth
    <h2 class="font-bold text-[#13261D]">{{ __('How to apply') }}</h2>
    @if($job->application_method)<p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{{ $job->application_method }}</p>@endif
+   @if($status === 'closed')
+    <p class="mt-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">{{ __('The application deadline for this job has passed. Applications are closed; the details are kept for reference only.') }}</p>
+   @endif
    @if($status === 'upcoming' && $startAt)
     <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ __('Online application opens on :date.', ['date' => $startAt->translatedFormat('d M Y, h:i A')]) }}</p>
    @endif
