@@ -7,7 +7,7 @@
 @endphp
 <article class="group relative flex h-full flex-col items-center overflow-hidden rounded-2xl bg-white px-3 pb-4 pt-5 text-center sm:px-4 sm:pb-5 sm:pt-6 shadow-[0_2px_10px_rgba(15,23,42,0.08)] ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-8px_rgba(14,107,67,0.28)] hover:ring-[#CFE3D6] motion-reduce:transform-none">
  {{-- Sector ribbon across the top-right corner --}}
- <span class="pointer-events-none absolute -right-9 top-4 z-[5] w-32 rotate-45 py-1 text-center text-[11px] font-bold leading-4 tracking-wide text-white shadow-md sm:-right-8 sm:top-5 sm:text-xs {{ $isGovt ? 'bg-gradient-to-r from-[#0B5636] via-[#12894F] to-[#0B5636]' : 'bg-gradient-to-r from-blue-800 via-blue-600 to-blue-800' }}">{{ $isGovt ? __('Government') : __('Private') }}</span>
+ <span class="pointer-events-none absolute -right-11 top-5 z-[5] w-40 rotate-45 py-1 text-center text-[11px] font-bold leading-4 tracking-wide text-white shadow-md sm:-right-10 sm:top-6 sm:text-xs {{ $isGovt ? 'bg-gradient-to-r from-[#0B5636] via-[#12894F] to-[#0B5636]' : 'bg-gradient-to-r from-blue-800 via-blue-600 to-blue-800' }}">{{ $isGovt ? __('Government') : __('Private') }}</span>
 
  @if($job->featured)
   <span class="absolute left-3 top-3 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800" title="{{ __('Featured') }}">★ {{ __('Featured') }}</span>
