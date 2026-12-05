@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\JobSeekerDirectoryController;
 use App\Http\Controllers\HiringInvitationController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AdminCompanyController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\MyCompanyController;
 use App\Http\Controllers\ContactController;
@@ -115,6 +116,7 @@ Route::middleware(['auth', 'active', 'verified', 'admin.audit'])->group(function
     Route::post('/admin/jobs/{job}/approve', [DashboardController::class, 'approve'])->middleware('role:admin')->name('admin.jobs.approve');
     Route::post('/admin/jobs/{job}/reject', [DashboardController::class, 'reject'])->middleware('role:admin')->name('admin.jobs.reject');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware('role:admin')->name('admin.users.index');
+    Route::get('/admin/companies', [AdminCompanyController::class, 'index'])->middleware('role:admin')->name('admin.companies.index');
     Route::patch('/admin/users/{user}/status', [AdminUserController::class, 'updateStatus'])->middleware('role:admin')->name('admin.users.status');
     Route::get('/admin/catalog', [AdminCatalogController::class, 'index'])->middleware('role:admin')->name('admin.catalog.index');
     Route::post('/admin/catalog/categories', [AdminCatalogController::class, 'storeCategory'])->middleware('role:admin')->name('admin.catalog.categories.store');

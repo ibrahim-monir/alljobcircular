@@ -830,5 +830,20 @@
     "Openings": "পদসংখ্যা",
     "View job": "বিস্তারিত দেখুন",
     "Search government organizations or posts": "সরকারি প্রতিষ্ঠান বা পদের নাম লিখে খুঁজুন",
-    "More filters": "আরও ফিল্টার"
+    "More filters": "আরও ফিল্টার",
+    "Add company": "কোম্পানি যোগ করুন",
+    "Added": "যোগ হয়েছে",
+    "Any status": "যেকোনো অবস্থা",
+    "Company type": "প্রতিষ্ঠানের ধরন",
+    "Every company and government office on the site, with its owner, jobs and verification status.": "সাইটের সব কোম্পানি ও সরকারি অফিস — মালিক, চাকরির সংখ্যা ও ভেরিফিকেশনের অবস্থাসহ।",
+    "No companies match this search.": "এই খোঁজার সাথে কোনো কোম্পানি মেলেনি।",
+    "No companies yet": "এখনও কোনো কোম্পানি নেই",
+    "Not verified": "ভেরিফাই করা হয়নি",
+    "Owner": "মালিক",
+    "Search by name, phone, email or owner": "নাম, ফোন, ইমেইল বা মালিকের নাম লিখে খুঁজুন",
+    "Verification": "ভেরিফিকেশন",
+    "Verified": "ভেরিফাইড",
+    "Verify": "ভেরিফাই করুন",
+    "companies found": "টি কোম্পানি পাওয়া গেছে",
+    "live": "চালু"
 }

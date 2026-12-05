@@ -23,6 +23,7 @@
  $ico = [
   'home' => 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   'briefcase' => 'M3.5 8.5h17v11a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1zM8 8.5V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2.5M3.5 13h17',
+  'building' => 'M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M2.5 21h19M8 8h3M8 12h3M8 16h3',
   'plus' => 'M12 5v14M5 12h14',
   'users' => 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20m6-8a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm6-7.5a4 4 0 0 1 0 7.8m2 3.2a3.5 3.5 0 0 1 2 3.1V20',
   'tag' => 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01',
@@ -53,6 +54,7 @@
    ],
    __('People') => [
     [__('Manage Users'), route('admin.users.index'), 'users', request()->routeIs('admin.users.*'), 0],
+    [__('Companies'), route('admin.companies.index'), 'building', request()->routeIs('admin.companies.*'), 0],
     [__('Contact Messages'), route('admin.messages.index'), 'inbox', request()->routeIs('admin.messages.*'), $unreadBadge],
    ],
    __('Content') => [
