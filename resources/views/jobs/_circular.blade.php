@@ -36,7 +36,7 @@
   <nav aria-label="{{ __('Breadcrumb') }}" class="flex flex-wrap items-center gap-2 text-sm text-slate-500">
    <a class="hover:text-[#0E6B43]" href="{{ route('home') }}">{{ __('Home') }}</a>
    <span aria-hidden="true">/</span>
-   <a class="hover:text-[#0E6B43]" href="{{ route('jobs.index', ['category' => $job->category]) }}">{{ __($job->category) }}</a>
+   <a class="hover:text-[#0E6B43]" href="{{ route('jobs.index', ['category' => $job->category]) }}">{{ __($job->category_label) }}</a>
   </nav>
 
   <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end">
@@ -59,9 +59,10 @@
     </div>
 
     <h1 class="mt-5 max-w-3xl text-[1.9rem] font-bold leading-[1.25] tracking-tight text-[#13261D] sm:text-[2.6rem] sm:leading-[1.2]">{{ $job->title }}</h1>
+    <div class="mt-3">@include('jobs._badges', ['job' => $job])</div>
 
     <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-slate-600">
-     <span>{{ __('Location') }}: <b class="font-semibold text-[#13261D]">{{ $job->location }}</b></span>
+     <span>{{ __('Location') }}: <b class="font-semibold text-[#13261D]">{{ $job->location_label }}</b></span>
      <span>{{ __('Job Type') }}: <b class="font-semibold text-[#13261D]">{{ __($job->job_type) }}</b></span>
      @if($job->vacancies)<span>{{ __('Vacancies') }}: <b class="font-semibold text-[#13261D]">{{ $job->vacancies }}</b>@if(count($posts)) <span class="text-slate-500">({{ __('in :n posts', ['n' => count($posts)]) }})</span>@endif</span>@endif
     </p>
@@ -77,17 +78,28 @@
      {{ $statusText }}
     </p>
     <p class="mt-1 text-sm text-slate-600">{{ __('Application deadline') }}: <b class="font-semibold text-[#13261D]">{{ $job->deadline_label }}</b></p>
-    @if($job->apply_url && $status !== 'closed')
+    @if($job->apply_url && $status === 'open')
      <a href="{{ $job->apply_url }}" target="_blank" rel="noopener nofollow" class="mt-4 flex items-center justify-center gap-2 rounded-xl bg-[#0E6B43] px-5 py-3.5 font-semibold text-white transition hover:bg-[#0B5636] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#0E6B43]/30">
       {{ __('Apply on the official website') }}
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4"><path d="M8 4H4v12h12v-4M11 3h6v6m0-6-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
      </a>
      <p class="mt-2 text-center text-xs text-slate-500">{{ $applyHost }}</p>
-    @elseif(! $job->apply_url)
+    @elseif(! $job->apply_url && $status === 'open')
      <a href="#apply-panel" class="mt-4 flex items-center justify-center rounded-xl bg-[#0E6B43] px-5 py-3.5 font-semibold text-white hover:bg-[#0B5636]">{{ __('Apply Now') }}</a>
+    @elseif($status === 'closed')
+     <p class="mt-4 text-sm font-semibold text-slate-600">{{ __('Applications are closed for this archived job.') }}</p>
+    @elseif($status === 'upcoming')
+     <p class="mt-4 text-sm text-amber-800">{{ __('Applications open on :date.', ['date' => $startAt?->translatedFormat('d M Y, h:i A')]) }}</p>
     @endif
    </div>
   </div>
+
+  @if($job->status === 'expired' || $status === 'closed')
+   <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">
+    {{ __('This job has expired. The listing is archived for reference and applications are closed.') }}
+    <a href="{{ route('jobs.archive') }}" class="ml-1 font-bold underline">{{ __('View expired jobs') }}</a>
+   </div>
+  @endif
 
   {{-- Application timeline --}}
   <div class="mt-8 rounded-2xl bg-white px-5 pb-5 pt-9 ring-1 ring-[#DCE5DF] sm:px-7">
@@ -215,7 +227,7 @@
         ['Age limit', $job->age_limit],
         ['Application fee', $job->application_fee],
         ['Vacancies', $job->vacancies],
-        ['Location', $job->location],
+        ['Location', $job->location_label],
         ['Adv. No.', $job->circular_no],
     ] as [$label, $value])
      @if(filled($value))

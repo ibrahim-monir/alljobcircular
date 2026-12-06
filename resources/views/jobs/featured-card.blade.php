@@ -38,11 +38,11 @@
   <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500 sm:text-sm">
    <span class="inline-flex items-center gap-1.5">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4 shrink-0"><path d="M3.5 20V7.5h17V20M7 7.5V4h10v3.5M3.5 11h17M8 11v2h3v-2m2 0v2h3v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    {{ $job->category }}
+    {{ $job->category_label }}
    </span>
    <span class="inline-flex items-center gap-1.5">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4 shrink-0"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="10" r="2.2" stroke="currentColor" stroke-width="1.5"/></svg>
-    {{ $job->location }}
+    {{ $job->location_label }}
    </span>
    @unless($hideSalary ?? false)
    <span class="inline-flex items-center gap-1.5">
@@ -51,6 +51,7 @@
    </span>
    @endunless
   </div>
+  <div class="mt-3">@include('jobs._badges', ['job' => $job])</div>
   @if($job->vacancies && ! ($hideVacancies ?? false))
    <p class="mt-2 text-xs font-medium text-slate-500">{{ $job->vacancies }} {{ (int) $job->vacancies === 1 ? __('vacancy') : __('vacancies') }}</p>
   @endif

@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder {
  public function run(): void {
+  $this->call(BangladeshLocationSeeder::class);
+
   $admin=User::firstOrCreate(['email'=>'admin@alljobcircular.com'],['name'=>'Portal Admin','password'=>'Password123!','role'=>'admin']);
   $admin->forceFill(['email_verified_at'=>now()])->save();
   $employer=User::firstOrCreate(['email'=>'employer@alljobcircular.com'],['name'=>'Demo Employer','password'=>'Password123!','role'=>'employer','company_name'=>'ABC Technologies']);
@@ -48,7 +50,7 @@ class DatabaseSeeder extends Seeder {
    ]);
    $demoEmployer->forceFill(['email_verified_at'=>now()])->save();
 
-   JobCategory::firstOrCreate(['name'=>$demo['category']]);
+   JobCategory::firstOrCreate(['name'=>$demo['category'], 'parent_id'=>null]);
    $slug = 'demo-employer-'.sprintf('%02d',$index + 2);
    Job::updateOrCreate(['slug'=>$slug],[
     'employer_id'=>$demoEmployer->id,
@@ -122,7 +124,7 @@ class DatabaseSeeder extends Seeder {
   ];
 
   foreach ($demoJobs as $category => $job) {
-   JobCategory::firstOrCreate(['name'=>$category]);
+   JobCategory::firstOrCreate(['name'=>$category, 'parent_id'=>null]);
 
    $slug = 'demo-'.Str::slug($category.'-'.$job['title']);
    Job::updateOrCreate(['slug'=>$slug], array_merge($job, [

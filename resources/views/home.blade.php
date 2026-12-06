@@ -36,7 +36,8 @@
     <label class="relative min-w-0 sm:col-span-2 md:col-span-1">
      <span class="sr-only">{{ __('Search by job title or company') }}</span>
      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m21 21-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-     <input name="q" value="{{ request('q') }}" class="h-12 w-full rounded-lg border-0 bg-white pl-9 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:ring-4 focus:ring-emerald-200" placeholder="{{ __('Search by job title or company') }}">
+     <input name="q" value="{{ request('q') }}" list="home-job-search-suggestions" data-job-suggestion-list="home-job-search-suggestions" data-suggestions-url="{{ route('jobs.suggestions') }}" autocomplete="off" class="h-12 w-full rounded-lg border-0 bg-white pl-9 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:ring-4 focus:ring-emerald-200" placeholder="{{ __('Search by job title or company') }}">
+     <datalist id="home-job-search-suggestions"></datalist>
     </label>
     <label class="relative min-w-0">
      <span class="sr-only">{{ __('Location') }}</span>
@@ -109,7 +110,7 @@
           <span class="mt-0.5 shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-indigo-100">{{ $job->deadline->format('d M') }}</span>
          @endif
         </span>
-        <span class="mt-0.5 block truncate text-xs text-indigo-200/80">{{ $job->company_name }}@if($job->location) · {{ $job->location }}@endif</span>
+        <span class="mt-0.5 block truncate text-xs text-indigo-200/80">{{ $job->company_name }}@if($job->location_label) · {{ $job->location_label }}@endif</span>
        </a>
       </li>
      @endforeach
@@ -373,4 +374,5 @@
  </div>
 </section>
 @endguest
+@include('jobs._search-suggestions-script')
 @endsection

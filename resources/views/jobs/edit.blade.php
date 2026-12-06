@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 @section('title', __('Edit Job').' '.$job->title.' | Job Khobor')
 @section('content')
-<div class="container mx-auto max-w-3xl px-4 py-10">
+<div class="container mx-auto max-w-7xl px-4 py-10">
     <h1 class="text-3xl font-black">{{ __('Edit Job') }}</h1>
     <p class="mt-2 text-slate-500">{{ $job->title }} · {{ __('Current status:') }} {{ __(ucfirst($job->status)) }}</p>
     @if(auth()->user()->role !== 'admin')

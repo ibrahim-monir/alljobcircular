@@ -10,6 +10,7 @@
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('profile.edit') }}" class="rounded-lg border bg-white px-4 py-3 font-semibold">{{ __('Company Profile') }}</a>
             <a href="{{ route('job-seekers.index') }}" class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 font-semibold text-blue-800">{{ __('Find Candidates') }}</a>
+            <a href="{{ route('jobs.import.create') }}" class="rounded-lg border border-blue-200 bg-white px-4 py-3 font-semibold text-blue-800">{{ __('Import CSV') }}</a>
             <a href="{{ route('jobs.create') }}" class="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white">+ {{ __('Post a Job') }}</a>
         </div>
     </div>
@@ -67,14 +68,19 @@
                             <h2 class="text-xl font-bold">{{ $job->title }}</h2>
                             <span class="rounded-full bg-slate-100 px-3 py-1 text-sm">{{ __(ucfirst($job->status)) }}</span>
                         </div>
-                        <p class="mt-1 text-sm text-slate-500">{{ $job->company_name }} · {{ $job->location }}</p>
+                        <p class="mt-1 text-sm text-slate-500">{{ $job->company_name }} · {{ $job->location_label }}</p>
                         <p class="mt-2 text-sm"><b>{{ $job->applications_count }}</b> {{ __('application(s)') }} · {{ __('Deadline:') }} {{ $job->deadline?->translatedFormat('d M Y') ?? __('Not set') }}</p>
+                        @if($job->possible_duplicate)<p class="mt-1 text-xs font-semibold text-amber-700">{{ __('Possible duplicate; an admin will review it.') }}</p>@endif
+                        @if($job->scheduled_at?->isFuture())<p class="mt-1 text-xs font-semibold text-indigo-700">{{ __('Scheduled:') }} {{ $job->scheduled_at->translatedFormat('d M Y, h:i A') }}</p>@endif
                     </div>
                     <div class="flex shrink-0 flex-wrap gap-2">
-                        @if($job->status === 'published')
+                        @if(in_array($job->status, ['published', 'expired'], true))
                             <a href="{{ route('jobs.show', $job) }}" class="rounded-lg border px-4 py-2 text-blue-700">{{ __('View Listing') }}</a>
                         @endif
                         <a href="{{ route('jobs.edit', $job) }}" class="rounded-lg border px-4 py-2">{{ __('Edit') }}</a>
+                        @if(in_array($job->status, ['published', 'expired'], true) && ! $job->scheduled_at?->isFuture())
+                            <form method="POST" action="{{ route('jobs.renew', $job) }}">@csrf<button class="rounded-lg border border-emerald-300 px-4 py-2 text-emerald-700">{{ __('Renew 30 days') }}</button></form>
+                        @endif
                         <form method="POST" action="{{ route('jobs.destroy', $job) }}" onsubmit="return confirm(@js(__('Delete this job and its applications?')))">
                             @csrf @method('DELETE')
                             <button class="rounded-lg border border-red-300 px-4 py-2 text-red-700">{{ __('Delete') }}</button>

@@ -30,8 +30,20 @@
         <p class="mt-1 text-xs text-slate-500">{{ __('Only companies with a verified phone number are listed.') }} <a href="{{ route('my-companies.index') }}" class="font-semibold text-blue-700">{{ __('Manage companies') }}</a></p>
     </div>
 
+    <label class="text-sm font-semibold md:col-span-2">
+        {{ __('Job title') }} *
+        <input
+            type="text"
+            name="title"
+            value="{{ old('title', $job->title) }}"
+            required
+            maxlength="180"
+            class="mt-1 w-full rounded-lg border p-3"
+        >
+        @error('title')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+    </label>
+
     @foreach([
-        ['title', 'Job title', true, 'text'],
         ['salary', 'Salary display text (optional)', false, 'text'],
         ['salary_min', 'Minimum salary (BDT)', false, 'number'],
         ['salary_max', 'Maximum salary (BDT)', false, 'number'],
@@ -56,24 +68,48 @@
 
     <label class="text-sm font-semibold">
         {{ __('Category') }}
-        <select name="category" required class="mt-1 w-full rounded-lg border p-3">
+        <select id="category" name="category" required class="mt-1 w-full rounded-lg border p-3">
             <option value="">{{ __('Select category') }}</option>
             @foreach($categories as $category)
-                <option value="{{ $category }}" @selected(old('category', $job->category) === $category)>{{ $category }}</option>
+                <option value="{{ $category->name }}" @selected(old('category', $job->category) === $category->name)>{{ $category->name }}</option>
             @endforeach
         </select>
         @error('category')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
     </label>
 
     <label class="text-sm font-semibold">
-        {{ __('Location') }}
-        <select name="location" required class="mt-1 w-full rounded-lg border p-3">
+        {{ __('Subcategory (optional)') }}
+        <select id="subcategory" name="subcategory" class="mt-1 w-full rounded-lg border p-3">
+            <option value="">{{ __('Select subcategory') }}</option>
+        </select>
+        @error('subcategory')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+    </label>
+
+    <label class="text-sm font-semibold">
+        {{ __('Division / Location') }}
+        <select id="location" name="location" required class="mt-1 w-full rounded-lg border p-3">
             <option value="">{{ __('Select location') }}</option>
             @foreach($locations as $location)
-                <option value="{{ $location }}" @selected(old('location', $job->location) === $location)>{{ $location }}</option>
+                <option value="{{ $location->name }}" data-level="{{ $location->level }}" @selected(old('location', $job->location) === $location->name)>{{ $location->name }}</option>
             @endforeach
         </select>
         @error('location')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+    </label>
+
+    <label class="text-sm font-semibold">
+        {{ __('District (optional)') }}
+        <select id="district" name="district" class="mt-1 w-full rounded-lg border p-3">
+            <option value="">{{ __('Select district') }}</option>
+        </select>
+        @error('district')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+    </label>
+
+    <label class="text-sm font-semibold">
+        {{ __('Upazila (optional)') }}
+        <select id="upazila" name="upazila" class="mt-1 w-full rounded-lg border p-3">
+            <option value="">{{ __('Select upazila') }}</option>
+        </select>
+        @error('upazila')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
     </label>
 
     <label class="text-sm font-semibold">
@@ -93,15 +129,44 @@
         @error('deadline')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
     </label>
 
-    @if($job->exists && auth()->user()->role === 'admin')
+    <label class="text-sm font-semibold">
+        {{ __('Schedule publishing (optional)') }}
+        <input type="datetime-local" name="scheduled_at" value="{{ old('scheduled_at', $job->scheduled_at?->format('Y-m-d\TH:i')) }}" class="mt-1 w-full rounded-lg border p-3">
+        <span class="mt-1 block text-xs font-normal text-slate-500">{{ __('After approval, the listing becomes public at this Bangladesh time. Leave blank to publish immediately after approval.') }}</span>
+        @error('scheduled_at')<span class="mt-1 block font-normal text-red-600">{{ $message }}</span>@enderror
+    </label>
+
+    @if(auth()->user()->role === 'admin')
         <label class="text-sm font-semibold">
             {{ __('Status') }}
             <select name="status" required class="mt-1 w-full rounded-lg border p-3">
                 @foreach(['draft', 'pending', 'published', 'rejected'] as $status)
-                    <option value="{{ $status }}" @selected(old('status', $job->status) === $status)>{{ __(ucfirst($status)) }}</option>
+                    <option value="{{ $status }}" @selected(old('status', $job->exists ? $job->status : 'published') === $status)>{{ __(ucfirst($status)) }}</option>
                 @endforeach
             </select>
         </label>
+    @endif
+
+    @if(auth()->user()->role === 'admin')
+        <div class="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 md:col-span-2 sm:grid-cols-3">
+            @foreach(['featured' => 'Featured listing', 'urgent' => 'Urgent hiring badge', 'verified' => 'Verified job badge'] as $flag => $label)
+                <label class="inline-flex items-center gap-2 text-sm font-semibold">
+                    <input type="checkbox" name="{{ $flag }}" value="1" @checked(old($flag, $job->{$flag} ?? false)) class="rounded border-slate-300 text-blue-700">
+                    {{ __($label) }}
+                </label>
+            @endforeach
+        </div>
+    @endif
+
+    @if($job->exists && $job->possible_duplicate)
+        <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 md:col-span-2">
+            {{ __('Possible duplicate of') }}
+            @if($job->duplicateOf)
+                <a class="font-semibold underline" href="{{ route('jobs.show', $job->duplicateOf) }}">{{ $job->duplicateOf->title }}</a>
+            @else
+                {{ __('another recent job from this employer') }}
+            @endif
+        </p>
     @endif
 
     @php
@@ -205,6 +270,51 @@
                 if (cat.value === 'Government') { document.getElementById('circular-details').open = true; }
             });
         }
+
+        var categorySelect = document.getElementById('category');
+        var subcategorySelect = document.getElementById('subcategory');
+        var categorySubcategories = @json($categorySubcategories);
+        function updateSubcategories(selected) {
+            subcategorySelect.innerHTML = '';
+            subcategorySelect.add(new Option(@json(__('Select subcategory')), ''));
+            (categorySubcategories[categorySelect.value] || []).forEach(function (name) {
+                subcategorySelect.add(new Option(name, name));
+            });
+            subcategorySelect.disabled = subcategorySelect.options.length < 2;
+            subcategorySelect.value = selected || '';
+        }
+        categorySelect.addEventListener('change', function () { updateSubcategories(''); });
+        updateSubcategories(@json(old('subcategory', $job->subcategory)));
+
+        var locationSelect = document.getElementById('location');
+        var districtSelect = document.getElementById('district');
+        var upazilaSelect = document.getElementById('upazila');
+        var locationHierarchy = @json($locationHierarchy);
+        function updateUpazilas(selected) {
+            upazilaSelect.innerHTML = '';
+            upazilaSelect.add(new Option(@json(__('Select upazila')), ''));
+            var district = (locationHierarchy[locationSelect.value] || []).find(function (item) {
+                return item.name === districtSelect.value;
+            });
+            (district ? district.upazilas : []).forEach(function (name) {
+                upazilaSelect.add(new Option(name, name));
+            });
+            upazilaSelect.disabled = upazilaSelect.options.length < 2;
+            upazilaSelect.value = selected || '';
+        }
+        function updateDistricts(selected, selectedUpazila) {
+            districtSelect.innerHTML = '';
+            districtSelect.add(new Option(@json(__('Select district')), ''));
+            (locationHierarchy[locationSelect.value] || []).forEach(function (district) {
+                districtSelect.add(new Option(district.name, district.name));
+            });
+            districtSelect.disabled = districtSelect.options.length < 2;
+            districtSelect.value = selected || '';
+            updateUpazilas(selectedUpazila || '');
+        }
+        locationSelect.addEventListener('change', function () { updateDistricts('', ''); });
+        districtSelect.addEventListener('change', function () { updateUpazilas(''); });
+        updateDistricts(@json(old('district', $job->district)), @json(old('upazila', $job->upazila)));
     })();
     </script>
 
@@ -240,6 +350,11 @@
 
     <div class="flex flex-col-reverse gap-3 md:col-span-2 sm:flex-row sm:justify-end">
         <a href="{{ route('dashboard') }}" class="rounded-lg border px-5 py-3 text-center font-semibold">{{ __('Cancel') }}</a>
-        <button class="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white">{{ $job->exists ? __('Save Changes') : __('Submit Job for Approval') }}</button>
+        @if(auth()->user()->role === 'admin')
+            <button class="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white">{{ $job->exists ? __('Save Changes') : __('Save Job') }}</button>
+        @else
+            <button name="submission_status" value="draft" class="rounded-lg border border-slate-300 px-5 py-3 font-bold text-slate-700">{{ __('Save Draft') }}</button>
+            <button name="submission_status" value="pending" class="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white">{{ __('Submit Job for Approval') }}</button>
+        @endif
     </div>
 </form>

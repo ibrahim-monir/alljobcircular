@@ -29,7 +29,8 @@
    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="ml-3 h-5 w-5 shrink-0 text-slate-400"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="m14 14 3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
    <label class="min-w-0 flex-1">
     <span class="sr-only">{{ __('Search jobs') }}</span>
-    <input form="job-filters" type="search" name="q" value="{{ request('q') }}" placeholder="{{ $currentCategory === 'Government' ? __('Search government organizations or posts') : __('Search by post, office or company') }}" class="h-11 w-full border-0 bg-transparent px-3 text-[15px] text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0">
+    <input form="job-filters" type="search" name="q" value="{{ request('q') }}" list="job-header-suggestions" data-job-suggestion-list="job-header-suggestions" data-suggestions-url="{{ route('jobs.suggestions') }}" autocomplete="off" placeholder="{{ $currentCategory === 'Government' ? __('Search government organizations or posts') : __('Search by post, office or company') }}" class="h-11 w-full border-0 bg-transparent px-3 text-[15px] text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0">
+    <datalist id="job-header-suggestions"></datalist>
    </label>
    @if($currentCategory)<input form="job-filters" type="hidden" name="category" value="{{ $currentCategory }}">@endif
    <button form="job-filters" class="h-11 shrink-0 rounded-lg bg-[#0E6B43] px-6 text-sm font-semibold text-white hover:bg-[#0B5636] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#0E6B43]/30">{{ __('Search') }}</button>
@@ -38,10 +39,25 @@
 </section>
 
 <section class="container mx-auto px-4 pb-14 pt-6">
+ @include('jobs._search-filters', ['searchAction' => route('jobs.index'), 'suggestionListId' => 'job-filter-suggestions'])
+ @include('jobs._search-history')
+
  {{-- ===== Result count ===== --}}
  <div class="flex flex-wrap items-center gap-2 text-sm">
   <p class="mr-2 text-slate-600"><b class="text-base font-bold text-slate-900">{{ number_format($jobs->total()) }}</b> {{ __('jobs found') }}</p>
+  <a href="{{ route('jobs.archive') }}" class="font-semibold text-blue-700 hover:underline">{{ __('Expired jobs archive') }}</a>
  </div>
+
+ @if(auth()->user()?->role === 'job_seeker' && (request()->filled('q') || request()->filled('category') || request()->filled('location')))
+  <form method="POST" action="{{ route('job-alerts.store') }}" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
+   @csrf
+   <input type="hidden" name="keywords" value="{{ request('q') }}">
+   <input type="hidden" name="category" value="{{ request('category') }}">
+   <input type="hidden" name="location" value="{{ request('location') }}">
+   <p class="text-sm text-slate-700">{{ __('Get an email when a new job matches this search.') }}</p>
+   <button class="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800">{{ __('Save search & create alert') }}</button>
+  </form>
+ @endif
 
  @include('ads.banners', ['ads' => $jobInlineAds])
 
@@ -62,4 +78,5 @@
   <div class="mt-10">{{ $jobs->links() }}</div>
  @endif
 </section>
+@include('jobs._search-suggestions-script')
 @endsection

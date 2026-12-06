@@ -4,14 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Job;
 use App\Models\JobCategory;
+use App\Models\JobSearchHistory;
 use App\Models\Location;
+use App\Http\Requests\JobSearchRequest;
 use App\Models\Advertisement;
 use App\Models\Article;
 use App\Models\SiteSetting;
 use App\Models\User;
+use App\Services\JobDuplicateDetector;
+use App\Services\JobPublisher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class JobController extends Controller
 {
@@ -72,7 +77,7 @@ class JobController extends Controller
             [__('Contract'), route('jobs.index', ['type' => 'Contract']), (int) ($typeTotals['Contract'] ?? 0), false],
             [__('Employer list'), route('companies.index'), $companyCount, false],
         ];
-        $locations = Location::orderBy('name')->pluck('name');
+        $locations = Location::whereNull('parent_id')->orderBy('name')->pluck('name');
         $articles = Article::published()->latest('published_at')->take(3)->get();
         $closingSoon = Job::published()
             ->whereDate('deadline', '<=', now()->addDays(7)->toDateString())
@@ -95,78 +100,15 @@ class JobController extends Controller
         return view('home', compact('jobs', 'featured', 'savedJobIds', 'categories', 'categoryCounts', 'companies', 'stats', 'homeTopAds', 'homeInlineAds', 'settings', 'quickLinks', 'divisionCounts', 'locations', 'closingSoon', 'todayDeadlineJobs', 'articles'));
     }
 
-    public function index(Request $request)
+    public function index(JobSearchRequest $request)
     {
-        $filters = $request->validate([
-            'q' => 'nullable|string|max:120',
-            'location' => 'nullable|string|max:160',
-            'category' => 'nullable|string|max:100',
-            'type' => 'nullable|in:Full-time,Part-time,Contract,Internship,Remote',
-            'min_salary' => 'nullable|numeric|min:0',
-            'max_salary' => 'nullable|numeric|min:0',
-            'experience' => 'nullable|string|max:120',
-            'education' => 'nullable|string|max:120',
-            'posted_within' => 'nullable|integer|in:1,7,30,90',
-            'deadline_within' => 'nullable|integer|in:1,7,30',
-            'sort' => 'nullable|in:latest,oldest,featured,deadline',
-        ]);
-
-        if (isset($filters['min_salary'], $filters['max_salary']) && $filters['max_salary'] < $filters['min_salary']) {
-            $request->validate(['max_salary' => 'gte:min_salary']);
-        }
-
-        $query = Job::published();
-
-        if (! empty($filters['q'])) {
-            $query->where(function ($query) use ($filters) {
-                $query->where('title', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('company_name', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('description', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('requirements', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('circular_no', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('posts', 'like', '%'.$filters['q'].'%');
-            });
-        }
-
-        foreach (['location', 'experience', 'education'] as $field) {
-            if (! empty($filters[$field])) {
-                $query->where($field, 'like', '%'.$filters[$field].'%');
-            }
-        }
-
-        if (! empty($filters['category'])) {
-            $query->where('category', $filters['category']);
-        }
-
-        if (! empty($filters['type'])) {
-            $query->where('job_type', $filters['type']);
-        }
-
-        if (isset($filters['min_salary'])) {
-            $query->where(function ($query) use ($filters) {
-                $query->where('salary_min', '>=', $filters['min_salary'])
-                    ->orWhere('salary_max', '>=', $filters['min_salary']);
-            });
-        }
-
-        if (isset($filters['max_salary'])) {
-            $query->where(function ($query) use ($filters) {
-                $query->where('salary_min', '<=', $filters['max_salary'])
-                    ->orWhere('salary_max', '<=', $filters['max_salary']);
-            });
-        }
-
-        if (! empty($filters['posted_within'])) {
-            $query->where('created_at', '>=', now()->subDays((int) $filters['posted_within']));
-        }
-
-        if (! empty($filters['deadline_within'])) {
-            $query->whereDate('deadline', '<=', now()->addDays((int) $filters['deadline_within']));
-        }
+        $filters = $request->validated();
+        $query = Job::published()->filterSearch($filters);
 
         match ($filters['sort'] ?? 'featured') {
             'latest' => $query->latest(),
             'oldest' => $query->oldest(),
+            'updated' => $query->orderByDesc('updated_at'),
             'deadline' => $query->orderBy('deadline')->orderByDesc('featured'),
             default => $query->orderByDesc('featured')->latest(),
         };
@@ -180,21 +122,81 @@ class JobController extends Controller
                 ->map(fn ($id) => (int) $id)
                 ->all();
         }
-        $categories = JobCategory::orderBy('name')->pluck('name');
+        $categories = JobCategory::whereNull('parent_id')->orderBy('name')->pluck('name');
+        $subcategories = JobCategory::whereNotNull('parent_id')->orderBy('name')->pluck('name');
         $jobInlineAds = Advertisement::activeAt('jobs_inline')->orderBy('id')->take(1)->get();
         $categoryCounts = Job::published()
             ->selectRaw('category, count(*) as jobs_count')
             ->groupBy('category')
             ->pluck('jobs_count', 'category');
-        $locations = Location::orderBy('name')->pluck('name');
+        $locations = Location::whereNull('parent_id')->orderBy('name')->pluck('name');
         $jobs->getCollection()->loadMissing('company:id,type,logo_path,updated_at', 'employer:id,role,company_logo_path', 'latestUpdate');
 
-        return view('jobs.index', compact('jobs', 'categories', 'jobInlineAds', 'savedJobIds', 'categoryCounts', 'locations') + ['showSectorRibbon' => \App\Models\SiteSetting::flag('show_sector_ribbon')]);
+        $searchHistory = collect();
+        if ($request->user()?->role === 'job_seeker') {
+            JobSearchHistory::rememberForUser($request->user(), $filters, 'active');
+            $searchHistory = $request->user()->jobSearchHistories()->latest('searched_at')->orderByDesc('id')->limit(5)->get();
+        }
+
+        return view('jobs.index', compact('jobs', 'categories', 'subcategories', 'jobInlineAds', 'savedJobIds', 'categoryCounts', 'locations', 'searchHistory', 'filters') + ['showSectorRibbon' => \App\Models\SiteSetting::flag('show_sector_ribbon')]);
     }
 
-    public function show(Job $job)
+    public function suggestions(Request $request)
     {
-        abort_unless($job->status === 'published' && $job->deadline?->endOfDay()->isFuture(), 404);
+        $validated = $request->validate(['q' => 'required|string|min:2|max:80']);
+        $term = trim($validated['q']);
+        if (mb_strlen($term) < 2) {
+            return response()->json(['suggestions' => []]);
+        }
+
+        $like = '%'.$term.'%';
+        $jobs = Job::published()
+            ->where(function ($query) use ($like) {
+                $query->where('title', 'like', $like)
+                    ->orWhere('company_name', 'like', $like)
+                    ->orWhere('category', 'like', $like)
+                    ->orWhere('subcategory', 'like', $like)
+                    ->orWhere('location', 'like', $like)
+                    ->orWhere('district', 'like', $like)
+                    ->orWhere('upazila', 'like', $like);
+            })
+            ->select(['title', 'company_name', 'category', 'subcategory', 'location', 'district', 'upazila'])
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        $suggestions = $jobs->flatMap(fn (Job $job) => collect([
+            ['value' => $job->title, 'type' => __('Job title')],
+            ['value' => $job->company_name, 'type' => __('Company')],
+            ['value' => $job->subcategory ?: $job->category, 'type' => __('Category')],
+            ['value' => $job->upazila ?: $job->district ?: $job->location, 'type' => __('Location')],
+        ])->filter(fn (array $suggestion) => filled($suggestion['value'])
+            && str_contains(mb_strtolower($suggestion['value']), mb_strtolower($term))))
+            ->unique(fn (array $suggestion) => mb_strtolower($suggestion['value']))
+            ->take(8)
+            ->values();
+
+        return response()->json(['suggestions' => $suggestions]);
+    }
+
+    public function show(Request $request, Job $job)
+    {
+        abort_unless(
+            in_array($job->status, ['published', 'expired'], true)
+                && (! $job->scheduled_at || $job->scheduled_at->lte(now())),
+            404
+        );
+
+        $hasReported = false;
+        if ($request->user()?->role === 'job_seeker') {
+            $request->user()->jobViews()->updateOrCreate(
+                ['job_id' => $job->id],
+                ['viewed_at' => now()],
+            );
+            $recentViewIds = $request->user()->jobViews()->latest('viewed_at')->orderByDesc('id')->limit(20)->pluck('id');
+            $request->user()->jobViews()->whereNotIn('id', $recentViewIds)->delete();
+            $hasReported = $job->reports()->where('user_id', $request->user()->id)->exists();
+        }
 
         // For the "switch to another job" bar and the related-jobs strip.
         $related = Job::published()
@@ -208,13 +210,15 @@ class JobController extends Controller
             ->selectRaw('category, count(*) as jobs_count')
             ->groupBy('category')
             ->pluck('jobs_count', 'category');
-        $categories = JobCategory::orderBy('name')->pluck('name');
-        $locations = Location::orderBy('name')->pluck('name');
+        $categories = JobCategory::whereNull('parent_id')->orderBy('name')->pluck('name');
+        $locations = Location::whereNull('parent_id')->orderBy('name')->pluck('name');
 
-        return view('jobs.show', compact('job', 'related', 'categoryCounts', 'categories', 'locations'));
+        $isArchived = $job->status === 'expired' || $job->application_status === 'closed';
+
+        return view('jobs.show', compact('job', 'related', 'categoryCounts', 'categories', 'locations', 'isArchived', 'hasReported'));
     }
 
-    /** Serves the uploaded original circular (image or PDF) of a live listing. */
+    /** Serves the uploaded original circular for published and archived listings. */
     public function circular(Request $request, Job $job)
     {
         $canManage = $request->user()
@@ -222,7 +226,10 @@ class JobController extends Controller
         abort_unless(
             $job->circular_file_path
                 && Storage::disk('local')->exists($job->circular_file_path)
-                && ($canManage || ($job->status === 'published' && $job->deadline?->endOfDay()->isFuture())),
+                && ($canManage || (
+                    in_array($job->status, ['published', 'expired'], true)
+                    && (! $job->scheduled_at || $job->scheduled_at->lte(now()))
+                )),
             404
         );
 
@@ -238,39 +245,88 @@ class JobController extends Controller
 
     public function create()
     {
+        $categories = JobCategory::query()->whereNull('parent_id')->with('children')->orderBy('name')->get();
+        $locations = Location::query()->whereNull('parent_id')->with('children.children')->orderBy('name')->get();
+
         return view('jobs.create', [
             'job' => new Job(),
-            'categories' => JobCategory::orderBy('name')->pluck('name'),
-            'locations' => Location::orderBy('name')->pluck('name'),
+            'categories' => $categories,
+            'categorySubcategories' => $categories->mapWithKeys(fn ($category) => [
+                $category->name => $category->children->pluck('name')->values(),
+            ]),
+            'locations' => $locations,
+            'locationHierarchy' => $locations->mapWithKeys(fn ($location) => [
+                $location->name => $location->children->map(fn ($district) => [
+                    'name' => $district->name,
+                    'upazilas' => $district->children->pluck('name')->values(),
+                ])->values(),
+            ]),
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, JobPublisher $publisher, JobDuplicateDetector $duplicateDetector)
     {
         $data = $this->validatedJobFields($request);
         $data = $this->handleCircularFile($request, $data);
         $data['employer_id'] = $request->user()->id;
-        $data['status'] = $request->user()->role === 'admin' ? 'published' : 'pending';
+        if ($request->user()->role === 'admin') {
+            $data['status'] = $request->validate([
+                'status' => ['nullable', 'in:draft,pending,published,rejected'],
+            ])['status'] ?? 'published';
+        } else {
+            $submissionStatus = $request->validate([
+                'submission_status' => ['nullable', 'in:draft,pending'],
+            ])['submission_status'] ?? 'pending';
+            $data['status'] = $submissionStatus;
+        }
+        $duplicate = $duplicateDetector->find(
+            $data['employer_id'],
+            $data['title'],
+            collect([$data['location'], $data['district'] ?? null, $data['upazila'] ?? null])->filter()->implode(', ')
+        );
+        $data['possible_duplicate'] = (bool) $duplicate;
+        $data['duplicate_of_job_id'] = $duplicate?->id;
 
-        Job::create($data);
+        $job = Job::create($data);
+        $publisher->notifyIfReady($job);
 
-        return redirect()->route('dashboard')->with('success', __('Your job has been submitted and will be published after approval.'));
+        $message = match ($job->status) {
+            'draft' => __('Job draft saved.'),
+            'published' => $job->scheduled_at?->isFuture()
+                ? __('Job scheduled for publication.')
+                : __('Job published successfully.'),
+            default => __('Your job has been submitted and will be published after approval.'),
+        };
+
+        return redirect()->route('dashboard')->with('success', $message);
     }
 
     public function edit(Request $request, Job $job)
     {
         $this->authorizeManagement($request, $job);
+        $categories = JobCategory::query()->whereNull('parent_id')->with('children')->orderBy('name')->get();
+        $locations = Location::query()->whereNull('parent_id')->with('children.children')->orderBy('name')->get();
 
         return view('jobs.edit', [
             'job' => $job,
-            'categories' => JobCategory::orderBy('name')->pluck('name'),
-            'locations' => Location::orderBy('name')->pluck('name'),
+            'categories' => $categories,
+            'categorySubcategories' => $categories->mapWithKeys(fn ($category) => [
+                $category->name => $category->children->pluck('name')->values(),
+            ]),
+            'locations' => $locations,
+            'locationHierarchy' => $locations->mapWithKeys(fn ($location) => [
+                $location->name => $location->children->map(fn ($district) => [
+                    'name' => $district->name,
+                    'upazilas' => $district->children->pluck('name')->values(),
+                ])->values(),
+            ]),
         ]);
     }
 
-    public function update(Request $request, Job $job)
+    public function update(Request $request, Job $job, JobPublisher $publisher, JobDuplicateDetector $duplicateDetector)
     {
         $this->authorizeManagement($request, $job);
+        $wasPublished = $job->status === 'published';
         $data = $this->validatedJobFields($request);
         $data = $this->handleCircularFile($request, $data, $job);
 
@@ -283,14 +339,31 @@ class JobController extends Controller
                 'status' => 'required|in:draft,pending,published,rejected',
             ])['status'];
         } else {
-            $data['status'] = 'pending';
+            $data['status'] = $request->validate([
+                'submission_status' => ['nullable', 'in:draft,pending'],
+            ])['submission_status'] ?? 'pending';
+        }
+
+        $duplicate = $duplicateDetector->find(
+            (int) $job->employer_id,
+            $data['title'],
+            collect([$data['location'], $data['district'] ?? null, $data['upazila'] ?? null])->filter()->implode(', '),
+            $job->id
+        );
+        $data['possible_duplicate'] = (bool) $duplicate;
+        $data['duplicate_of_job_id'] = $duplicate?->id;
+        if ($data['status'] !== 'published' && $wasPublished) {
+            $data['publication_notice_sent_at'] = null;
+        } elseif (! $wasPublished && $data['status'] === 'published') {
+            $data['publication_notice_sent_at'] = null;
         }
 
         $job->update($data);
+        $publisher->notifyIfReady($job);
 
         $message = $request->user()->role === 'admin'
-            ? __('Job updated successfully.')
-            : __('The job was updated and resubmitted for approval.');
+            ? ($job->scheduled_at?->isFuture() ? __('Job schedule updated.') : __('Job updated successfully.'))
+            : ($job->status === 'draft' ? __('Job draft saved.') : __('The job was updated and resubmitted for approval.'));
 
         return redirect()->route('dashboard')->with('success', $message);
     }
@@ -307,14 +380,85 @@ class JobController extends Controller
         return redirect()->route('dashboard')->with('success', __('Job deleted successfully.'));
     }
 
+    public function renew(Request $request, Job $job, JobPublisher $publisher)
+    {
+        $this->authorizeManagement($request, $job);
+        abort_unless(in_array($job->status, ['published', 'expired'], true), 422);
+
+        $deadlineBase = $job->deadline_at && $job->deadline_at->isFuture()
+            ? $job->deadline->copy()
+            : today();
+        $isExpired = $job->status === 'expired' || $job->deadline_at?->isPast();
+        $status = $request->user()->role === 'admin' || ! $isExpired ? 'published' : 'pending';
+
+        $job->forceFill([
+            'deadline' => $deadlineBase->addDays(30)->toDateString(),
+            'status' => $status,
+            'scheduled_at' => null,
+            'publication_notice_sent_at' => $isExpired ? null : $job->publication_notice_sent_at,
+            'deadline_reminder_sent_at' => null,
+        ])->save();
+        if ($isExpired) {
+            $publisher->notifyIfReady($job);
+        }
+
+        return back()->with('success', $status === 'published'
+            ? __('The job was renewed for 30 days.')
+            : __('The job was renewed and submitted for approval.'));
+    }
+
     private function validatedJobFields(Request $request): array
     {
+        $categoryId = JobCategory::query()
+            ->whereNull('parent_id')
+            ->where('name', $request->input('category'))
+            ->value('id');
+        $locationId = Location::query()
+            ->whereNull('parent_id')
+            ->whereIn('level', ['division', 'other'])
+            ->where('name', $request->input('location'))
+            ->value('id');
+        $districtId = $locationId && $request->filled('district')
+            ? Location::query()
+                ->where('parent_id', $locationId)
+                ->where('level', 'district')
+                ->where('name', $request->input('district'))
+                ->value('id')
+            : null;
+
         $data = $request->validate([
             'company_id' => 'required|integer',
             'title' => 'required|string|max:180',
-            'category' => 'required|exists:job_categories,name',
+            'category' => [
+                'required',
+                'string',
+                Rule::exists('job_categories', 'name')->where(fn ($query) => $query->whereNull('parent_id')),
+            ],
+            'subcategory' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::exists('job_categories', 'name')->where(fn ($query) => $query->where('parent_id', $categoryId ?? 0)),
+            ],
             'job_type' => 'required|in:Full-time,Part-time,Contract,Internship,Remote',
-            'location' => 'required|exists:locations,name',
+            'location' => [
+                'required',
+                'string',
+                Rule::exists('locations', 'name')->where(fn ($query) => $query->whereNull('parent_id')->whereIn('level', ['division', 'other'])),
+            ],
+            'district' => [
+                'nullable',
+                'string',
+                'max:160',
+                'required_with:upazila',
+                Rule::exists('locations', 'name')->where(fn ($query) => $query->where('parent_id', $locationId ?? 0)->where('level', 'district')),
+            ],
+            'upazila' => [
+                'nullable',
+                'string',
+                'max:160',
+                Rule::exists('locations', 'name')->where(fn ($query) => $query->where('parent_id', $districtId ?? 0)->where('level', 'upazila')),
+            ],
             'salary' => 'nullable|string|max:100',
             'salary_min' => 'nullable|numeric|min:0',
             'salary_max' => 'nullable|numeric|min:0',
@@ -327,6 +471,7 @@ class JobController extends Controller
             'benefits' => 'nullable|string|max:10000',
             'application_method' => 'nullable|string|max:500',
             'deadline' => 'required|date|after_or_equal:today',
+            'scheduled_at' => 'nullable|date',
             // Official circular details (mainly government jobs) — all optional.
             'circular_no' => 'nullable|string|max:191',
             'application_start_at' => 'nullable|date',
@@ -342,7 +487,18 @@ class JobController extends Controller
             'posts.*.qualification' => 'nullable|string|max:1000',
             'circular_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:5120',
             'remove_circular_file' => 'nullable|boolean',
+            'featured' => 'sometimes|boolean',
+            'urgent' => 'sometimes|boolean',
+            'verified' => 'sometimes|boolean',
         ]);
+
+        if ($request->user()->role === 'admin') {
+            foreach (['featured', 'urgent', 'verified'] as $flag) {
+                $data[$flag] = $request->boolean($flag);
+            }
+        } else {
+            unset($data['featured'], $data['urgent'], $data['verified']);
+        }
 
         // Keep only filled post rows; a row needs at least a title.
         $posts = collect($data['posts'] ?? [])
@@ -370,6 +526,18 @@ class JobController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'application_start_at' => __('The application start date must be on or before the deadline.'),
             ]);
+        }
+
+        if (! empty($data['scheduled_at'])) {
+            $deadlineAt = \Illuminate\Support\Carbon::parse($data['deadline'])->endOfDay();
+            if (! empty($data['deadline_time'])) {
+                $deadlineAt->setTimeFromTimeString($data['deadline_time']);
+            }
+            if (\Illuminate\Support\Carbon::parse($data['scheduled_at'])->gt($deadlineAt)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'scheduled_at' => __('The scheduled publishing time must be before the application deadline.'),
+                ]);
+            }
         }
 
         unset($data['circular_file'], $data['remove_circular_file']);

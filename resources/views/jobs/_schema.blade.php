@@ -41,7 +41,7 @@
   'hiringOrganization' => $org,
   'jobLocation' => ['@type' => 'Place', 'address' => array_filter([
    '@type' => 'PostalAddress',
-   'addressLocality' => $job->location ?: null,
+   'addressLocality' => $job->upazila ?: ($job->district ?: $job->location),
    'addressRegion' => $job->location ?: null,
    'addressCountry' => 'BD',
   ])],
@@ -64,7 +64,7 @@
  $breadcrumb = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => array_values(array_filter([
   ['@type' => 'ListItem', 'position' => 1, 'name' => __('Home'), 'item' => route('home')],
   ['@type' => 'ListItem', 'position' => 2, 'name' => __('Jobs'), 'item' => route('jobs.index')],
-  $job->category ? ['@type' => 'ListItem', 'position' => 3, 'name' => __($job->category), 'item' => route('jobs.index', ['category' => $job->category])] : null,
+  $job->category ? ['@type' => 'ListItem', 'position' => 3, 'name' => __($job->category_label), 'item' => route('jobs.index', ['category' => $job->category])] : null,
   ['@type' => 'ListItem', 'position' => $job->category ? 4 : 3, 'name' => $job->title],
  ]))];
  $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT;

@@ -113,5 +113,11 @@
             <button class="rounded-lg bg-blue-700 px-6 py-3 font-bold text-white">{{ __('Save Profile') }}</button>
         </div>
     </form>
+    @if($user->role === 'job_seeker')
+        <div class="mt-4 flex flex-wrap justify-end gap-2">
+            <a href="{{ route('cv.preview') }}" class="rounded-lg border border-blue-200 px-5 py-3 font-bold text-blue-700">{{ __('Preview My CV') }}</a>
+            <a href="{{ route('cv.generated-download') }}" class="rounded-lg bg-slate-900 px-5 py-3 font-bold text-white">{{ __('Download CV as PDF') }}</a>
+        </div>
+    @endif
 </div>
 @endsection

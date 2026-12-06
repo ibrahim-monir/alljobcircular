@@ -1,5 +1,6 @@
 <?php
 namespace App\Http\Controllers;
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Mail\CandidateApplicationConfirmationMail;
 use App\Mail\EmployerApplicationReceivedMail;
 use App\Models\Job;
@@ -9,8 +10,30 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 class ApplicationController extends Controller {
+    public function previewGeneratedCv(Request $request) {
+        abort_unless($request->user()->role === 'job_seeker', 403);
+
+        return view('cv.preview', ['candidate' => $request->user()]);
+    }
+
+    public function downloadGeneratedCv(Request $request) {
+        abort_unless($request->user()->role === 'job_seeker', 403);
+
+        $candidate = $request->user();
+        $pdf = Pdf::loadView('cv.pdf', ['candidate' => $candidate])
+            ->setPaper('a4', 'portrait');
+
+        $filename = str($candidate->name)->slug('-')->toString().'-cv.pdf';
+
+        return $pdf->download($filename);
+    }
     public function store(Request $request, Job $job) {
-        abort_unless($job->status === 'published' && $job->deadline?->endOfDay()->isFuture(), 404);
+        abort_unless(
+            $job->status === 'published'
+                && (! $job->scheduled_at || $job->scheduled_at->lte(now()))
+                && $job->application_status === 'open',
+            404
+        );
         $data = $request->validate(['cover_letter' => 'nullable|string|max:10000']);
         $application = Application::firstOrCreate(
             ['job_id' => $job->id, 'job_seeker_id' => $request->user()->id],
@@ -26,7 +49,12 @@ class ApplicationController extends Controller {
         return back()->with('success', __('Your application has been received.'));
     }
     public function save(Request $request, Job $job) {
-        abort_unless($job->status === 'published' && $job->deadline?->endOfDay()->isFuture(), 404);
+        abort_unless(
+            $job->status === 'published'
+                && (! $job->scheduled_at || $job->scheduled_at->lte(now()))
+                && $job->application_status === 'open',
+            404
+        );
         $request->user()->savedJobs()->syncWithoutDetaching([$job->id]);
         return back()->with('success', __('The job was added to your saved jobs.'));
     }

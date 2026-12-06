@@ -49,6 +49,7 @@
     @endforeach
     <a href="{{ route('jobs.index', ['posted_within' => 1, 'sort' => 'latest']) }}" class="{{ $chip }} {{ $chipIdle }}">{{ __('New jobs today') }}</a>
     <a href="{{ route('jobs.index', ['deadline_within' => 1, 'sort' => 'deadline']) }}" class="{{ $chip }} {{ $chipIdle }}">{{ __('Deadline tomorrow') }}</a>
+    <a href="{{ route('jobs.archive') }}" class="{{ $chip }} {{ $chipIdle }}">{{ __('Expired archive') }}</a>
    </nav>
 
    @if(isset($related) && $related->isNotEmpty())

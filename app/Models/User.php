@@ -24,6 +24,10 @@ class User extends Authenticatable implements MustVerifyEmailContract {
     public function jobs() { return $this->hasMany(Job::class, 'employer_id'); }
     public function applications() { return $this->hasMany(Application::class, 'job_seeker_id'); }
     public function savedJobs() { return $this->belongsToMany(Job::class, 'saved_jobs')->withTimestamps(); }
+    public function jobAlerts() { return $this->hasMany(JobAlert::class); }
+    public function jobSearchHistories() { return $this->hasMany(JobSearchHistory::class); }
+    public function jobViews() { return $this->hasMany(JobView::class); }
+    public function jobReports() { return $this->hasMany(JobReport::class); }
     public function sentHiringInvitations() { return $this->hasMany(HiringInvitation::class, 'employer_id'); }
     public function receivedHiringInvitations() { return $this->hasMany(HiringInvitation::class, 'candidate_id'); }
     public function shortlistedCandidates() { return $this->belongsToMany(User::class, 'candidate_shortlists', 'employer_id', 'candidate_id')->withTimestamps(); }
@@ -36,6 +40,30 @@ class User extends Authenticatable implements MustVerifyEmailContract {
     public function skillList(): \Illuminate\Support\Collection
     {
         return collect(preg_split('/[,\n]+/', (string) $this->skills))->map(fn ($s) => trim($s))->filter()->unique()->values();
+    }
+
+    public function profileCompletionChecks(): array
+    {
+        return [
+            __('Phone') => filled($this->phone),
+            __('Profile photo') => filled($this->profile_photo_path),
+            __('Professional headline') => filled($this->headline),
+            __('Location') => filled($this->location),
+            __('Education') => filled($this->education),
+            __('Work experience') => filled($this->work_experience),
+            __('Skills') => filled($this->skills),
+            __('Total experience (years)') => $this->experience_years !== null,
+            __('Availability') => filled($this->availability),
+            __('CV or resume') => filled($this->cv_path)
+                || (filled($this->education) && filled($this->work_experience) && filled($this->skills)),
+        ];
+    }
+
+    public function getProfileCompletionPercentageAttribute(): int
+    {
+        $checks = $this->profileCompletionChecks();
+
+        return (int) round(collect($checks)->filter()->count() / count($checks) * 100);
     }
 
     public static function availabilityLabel(?string $value): ?string

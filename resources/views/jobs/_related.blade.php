@@ -4,7 +4,7 @@
  <div class="container mx-auto px-4 py-10">
   <div class="flex items-end justify-between gap-4">
    <div>
-    <h2 id="related-heading" class="text-xl font-bold text-[#13261D]">{{ __('More :category jobs', ['category' => __($job->category)]) }}</h2>
+    <h2 id="related-heading" class="text-xl font-bold text-[#13261D]">{{ __('More :category jobs', ['category' => __($job->category_label)]) }}</h2>
     <p class="mt-1 text-sm text-slate-500">{{ __('Live circulars you can still apply for') }}</p>
    </div>
    <div class="flex shrink-0 items-center gap-2">

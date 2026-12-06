@@ -10,7 +10,12 @@ class SeoController extends Controller
 {
     public function sitemap()
     {
-        $jobs = Job::published()->select(['slug', 'updated_at'])->latest()->get();
+        $jobs = Job::query()
+            ->whereIn('status', ['published', 'expired'])
+            ->where(fn ($query) => $query->whereNull('scheduled_at')->orWhere('scheduled_at', '<=', now()))
+            ->select(['slug', 'updated_at'])
+            ->latest()
+            ->get();
         $articles = Article::published()->select(['slug', 'updated_at'])->latest('published_at')->get();
         $companies = User::where('role', 'employer')
             ->where('is_active', true)

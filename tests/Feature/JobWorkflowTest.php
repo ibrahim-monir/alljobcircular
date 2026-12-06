@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\Application;
+use App\Models\Company;
 use App\Models\HiringInvitation;
 use App\Models\Article;
 use App\Models\ContactMessage;
@@ -468,7 +469,7 @@ class JobWorkflowTest extends TestCase
         $this->actingAs($otherEmployer)->get(route('jobs.edit', $job))->assertForbidden();
 
         $this->actingAs($employer)->put(route('jobs.update', $job), [
-            'company_name' => 'Updated Company',
+            'company_id' => $job->company_id,
             'title' => 'Updated Analyst Position',
             'category' => 'Private',
             'job_type' => 'Full-time',
@@ -571,7 +572,7 @@ class JobWorkflowTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('চাকরিপ্রার্থী ড্যাশবোর্ড');
+            ->assertSee('Candidate Dashboard');
     }
 
     public function test_inactive_accounts_cannot_log_in(): void
@@ -763,7 +764,7 @@ class JobWorkflowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.catalog.index'))
             ->assertOk()
-            ->assertSee('চাকরির ক্যাটাগরি ও অবস্থান', false);
+            ->assertSee('Job Categories &amp; Locations', false);
 
         $this->post(route('admin.catalog.categories.store'), ['name' => 'Public Service'])
             ->assertRedirect();
@@ -772,6 +773,96 @@ class JobWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('job_categories', ['name' => 'Public Service']);
         $this->assertDatabaseHas('locations', ['name' => 'Cumilla']);
+
+        $category = JobCategory::where('name', 'Public Service')->firstOrFail();
+        $division = Location::where('name', 'Cumilla')->firstOrFail();
+        $this->post(route('admin.catalog.categories.store'), [
+            'name' => 'Public Administration',
+            'parent_id' => $category->id,
+        ])->assertRedirect();
+        $this->post(route('admin.catalog.locations.store'), [
+            'name' => 'Cumilla District',
+            'parent_id' => $division->id,
+        ])->assertRedirect();
+        $district = Location::where('name', 'Cumilla District')->firstOrFail();
+        $this->post(route('admin.catalog.locations.store'), [
+            'name' => 'Laksam',
+            'parent_id' => $district->id,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('job_categories', [
+            'name' => 'Public Administration',
+            'parent_id' => $category->id,
+        ]);
+        $this->assertDatabaseHas('locations', [
+            'name' => 'Laksam',
+            'parent_id' => $district->id,
+            'level' => 'upazila',
+        ]);
+        $this->delete(route('admin.catalog.categories.destroy', $category))->assertSessionHasErrors('category');
+        $this->delete(route('admin.catalog.locations.destroy', $division))->assertSessionHasErrors('location');
+    }
+
+    public function test_bangladesh_location_seeder_is_complete_and_idempotent(): void
+    {
+        $this->seed(\Database\Seeders\BangladeshLocationSeeder::class);
+        $this->seed(\Database\Seeders\BangladeshLocationSeeder::class);
+
+        $this->assertDatabaseCount('locations', 568);
+        $this->assertSame(8, Location::where('level', 'division')->count());
+        $this->assertSame(64, Location::where('level', 'district')->count());
+        $this->assertSame(495, Location::where('level', 'upazila')->count());
+        $this->assertDatabaseHas('locations', [
+            'name' => 'Savar',
+            'level' => 'upazila',
+            'parent_id' => Location::where('name', 'Dhaka')->where('level', 'district')->value('id'),
+        ]);
+    }
+
+    public function test_job_form_stores_only_subcategories_and_areas_under_the_selected_parents(): void
+    {
+        $employer = $this->createEmployer();
+        $category = JobCategory::where('name', 'Bank')->whereNull('parent_id')->firstOrFail();
+        $subcategory = JobCategory::create(['name' => 'Retail Banking', 'parent_id' => $category->id]);
+        $division = Location::where('name', 'Dhaka')->whereNull('parent_id')->firstOrFail();
+        $division->update(['level' => 'division']);
+        $district = Location::create(['name' => 'Dhaka', 'parent_id' => $division->id, 'level' => 'district']);
+        Location::create(['name' => 'Savar', 'parent_id' => $district->id, 'level' => 'upazila']);
+        $otherDivision = Location::create(['name' => 'Test Division', 'level' => 'division']);
+        $company = Company::create([
+            'name' => 'Test Banking Company',
+            'type' => 'private',
+            'phone' => '01712345678',
+            'user_id' => $employer->id,
+            'created_by' => $employer->id,
+        ]);
+        $company->forceFill(['phone_verified_at' => now()])->save();
+        $validJob = [
+            'company_id' => $company->id,
+            'title' => 'Retail Banking Officer',
+            'category' => $category->name,
+            'subcategory' => $subcategory->name,
+            'job_type' => 'Full-time',
+            'location' => $division->name,
+            'district' => $district->name,
+            'upazila' => 'Savar',
+            'description' => str_repeat('Support customers and branch banking operations. ', 2),
+            'deadline' => now()->addWeek()->toDateString(),
+        ];
+
+        $this->actingAs($employer)
+            ->post(route('jobs.store'), $validJob)
+            ->assertRedirect(route('dashboard'));
+
+        $job = Job::where('title', 'Retail Banking Officer')->firstOrFail();
+        $this->assertSame('Dhaka, Dhaka, Savar', $job->location_label);
+        $this->assertSame('Bank / Retail Banking', $job->category_label);
+
+        $this->post(route('jobs.store'), array_merge($validJob, [
+            'title' => 'Mismatched Location Job',
+            'location' => $otherDivision->name,
+        ]))->assertSessionHasErrors('district');
+        $this->assertDatabaseMissing('jobs', ['title' => 'Mismatched Location Job']);
     }
 
     public function test_categories_and_locations_assigned_to_jobs_cannot_be_deleted(): void
@@ -937,7 +1028,7 @@ class JobWorkflowTest extends TestCase
         $unsubscribeUrl = URL::signedRoute('newsletter.unsubscribe.prompt', [
             'subscriber' => $activeSubscriber->id,
         ]);
-        $this->get($unsubscribeUrl)->assertOk()->assertSee('আনসাবস্ক্রাইব নিশ্চিত করুন');
+        $this->get($unsubscribeUrl)->assertOk()->assertSee('Confirm unsubscribe');
         $this->assertDatabaseHas('newsletter_subscribers', ['id' => $activeSubscriber->id, 'is_active' => true]);
         $this->post($unsubscribeUrl)->assertRedirect(route('newsletter.unsubscribed'));
         $this->assertDatabaseHas('newsletter_subscribers', [
@@ -1088,13 +1179,12 @@ class JobWorkflowTest extends TestCase
         $this->actingAs($employer)
             ->withSession(['locale' => 'bn'])
             ->post(route('jobs.store'), [])
-            ->assertSessionHasErrors(['company_name']);
-        $this->assertStringContainsString('কোম্পানির নাম', session('errors')->getBag('default')->first('company_name'));
+            ->assertSessionHasErrors(['company_id']);
 
         $this->withSession(['locale' => 'en'])
             ->post(route('jobs.store'), [])
-            ->assertSessionHasErrors(['company_name']);
-        $this->assertStringContainsString('required', session('errors')->getBag('default')->first('company_name'));
+            ->assertSessionHasErrors(['company_id']);
+        $this->assertStringContainsString('required', session('errors')->getBag('default')->first('company_id'));
     }
 
     private function createEmployer(): User
@@ -1113,9 +1203,18 @@ class JobWorkflowTest extends TestCase
     private function createJob(User $employer, array $attributes = []): Job
     {
         $title = $attributes['title'] ?? 'Software Engineer';
+        $company = Company::create([
+            'name' => 'Test Company',
+            'type' => 'private',
+            'phone' => '01712345678',
+            'user_id' => $employer->id,
+            'created_by' => $employer->id,
+        ]);
+        $company->forceFill(['phone_verified_at' => now()])->save();
 
         return Job::create(array_merge([
             'employer_id' => $employer->id,
+            'company_id' => $company->id,
             'company_name' => 'Test Company',
             'title' => $title,
             'slug' => Str::slug($title).'-'.Str::lower(Str::random(6)),

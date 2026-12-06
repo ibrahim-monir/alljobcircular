@@ -11,19 +11,13 @@
   [__('Pending Jobs'), $stats['pending'], 'from-amber-400 to-orange-500', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', route('dashboard').'#jobs'],
  ];
  $minor = [
-  [__('Companies'), $stats['employers'], 'bg-indigo-500'],
+  [__('Total Employers'), $stats['employers'], 'bg-indigo-500'],
   [__('Candidates'), $stats['job_seekers'], 'bg-sky-500'],
-  [__('Published Jobs'), $stats['published'], 'bg-emerald-500'],
+  [__('Active Jobs'), $stats['published'], 'bg-emerald-500'],
   [__('Expired Jobs'), $stats['expired'], 'bg-slate-400'],
   [__('Unread Messages'), $stats['unread_messages'], 'bg-rose-500'],
  ];
  $jobTotal = max(1, $stats['published'] + $stats['pending'] + $stats['expired']);
- $statusStyles = [
-  'published' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  'pending' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
-  'rejected' => 'bg-rose-50 text-rose-700 ring-rose-600/20',
-  'draft' => 'bg-slate-100 text-slate-600 ring-slate-500/20',
- ];
  $appStyles = [
   'submitted' => 'bg-slate-100 text-slate-700', 'reviewing' => 'bg-sky-50 text-sky-700', 'shortlisted' => 'bg-indigo-50 text-indigo-700', 'interview' => 'bg-violet-50 text-violet-700',
   'rejected' => 'bg-rose-50 text-rose-700', 'selected' => 'bg-emerald-50 text-emerald-700',
@@ -107,6 +101,33 @@
  </div>
 </section>
 
+{{-- Admin control center --}}
+<section class="mt-6 rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
+ <div class="mb-4">
+  <h2 class="font-bold text-slate-900">{{ __('Admin shortcuts') }}</h2>
+  <p class="mt-1 text-xs text-slate-500">{{ __('Open common management tools') }}</p>
+ </div>
+ <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+  @foreach([
+   [__('Approve job posts'), route('admin.jobs.index', ['status' => 'pending'])],
+   [__('Manage employers'), route('admin.users.index', ['role' => 'employer'])],
+   [__('Featured jobs'), route('admin.jobs.index', ['featured' => 1])],
+   [__('Possible duplicate jobs'), route('admin.jobs.index', ['possible_duplicate' => 1])],
+   [__('Job reports & spam review'), route('admin.job-reports.index')],
+   [__('Categories & locations'), route('admin.catalog.index')],
+   [__('Company management'), route('admin.companies.index')],
+   [__('Advertisements'), route('admin.advertisements.index')],
+   [__('Admin activity logs'), route('admin.audit-logs.index')],
+   [__('Website settings'), route('admin.site-settings.edit')],
+   [__('Backup & Restore'), route('admin.backups.index')],
+  ] as [$label, $url])
+   <a href="{{ $url }}" class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700">
+    <span>{{ $label }}</span><span aria-hidden="true" class="text-indigo-500">→</span>
+   </a>
+  @endforeach
+ </div>
+</section>
+
 {{-- Recent registrations + messages --}}
 <section class="mt-6 grid gap-6 xl:grid-cols-5">
  <div class="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm xl:col-span-3">
@@ -155,51 +176,7 @@
 </section>
 
 {{-- Job circulars --}}
-<section id="jobs" class="mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
- <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-  <div><h2 class="font-bold text-slate-900">{{ __('Manage Job Circulars') }}</h2><p class="text-xs text-slate-500">{{ __('Latest 30 job posts') }}</p></div>
-  <a href="{{ route('jobs.create') }}" class="inline-flex items-center gap-1.5 self-start rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
-   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4 w-4"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>{{ __('Post a Job') }}
-  </a>
- </div>
- <div class="overflow-x-auto">
-  <table class="w-full text-left text-sm">
-   <thead class="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
-    <tr><th class="px-5 py-3 font-semibold">{{ __('Job') }}</th><th class="px-5 py-3 font-semibold">{{ __('Company') }}</th><th class="px-5 py-3 font-semibold">{{ __('Status') }}</th><th class="px-5 py-3 text-right font-semibold">{{ __('Actions') }}</th></tr>
-   </thead>
-   <tbody class="divide-y divide-slate-100">
-    @forelse($jobs as $job)
-     <tr class="transition hover:bg-slate-50/70">
-      <td class="px-5 py-3.5">
-       <p class="font-semibold text-slate-900">{{ $job->title }}</p>
-       <p class="text-xs text-slate-500">{{ $job->company_name }}@if($job->deadline) · {{ __('Deadline:') }} {{ $job->deadline->translatedFormat('d M Y') }}@endif</p>
-      </td>
-      <td class="px-5 py-3.5 text-slate-600">{{ $job->employer?->name ?? '—' }}</td>
-      <td class="px-5 py-3.5"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset {{ $statusStyles[$job->status] ?? 'bg-slate-100 text-slate-600 ring-slate-500/20' }}">{{ __(ucfirst($job->status)) }}</span></td>
-      <td class="px-5 py-3.5">
-       <div class="flex flex-wrap items-center justify-end gap-1.5">
-        @if($job->status !== 'published')
-         <form method="POST" action="{{ route('admin.jobs.approve', $job) }}">@csrf<button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700">{{ __('Approve') }}</button></form>
-        @endif
-        <form method="POST" action="{{ route('admin.jobs.reject', $job) }}">@csrf<button class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">{{ __('Reject') }}</button></form>
-        @if($job->status === 'published')
-         <a href="{{ route('jobs.show', $job) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50">{{ __('View') }}</a>
-        @endif
-        <a href="{{ route('jobs.edit', $job) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">{{ __('Edit') }}</a>
-        <form method="POST" action="{{ route('jobs.destroy', $job) }}" onsubmit="return confirm(@js(__('Delete this job and its applications?')))">
-         @csrf @method('DELETE')
-         <button class="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" title="{{ __('Delete') }}"><span class="sr-only">{{ __('Delete') }}</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4 w-4"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </form>
-       </div>
-      </td>
-     </tr>
-    @empty
-     <tr><td colspan="4" class="px-5 py-12 text-center text-sm text-slate-500">{{ __('No job posts yet.') }}</td></tr>
-    @endforelse
-   </tbody>
-  </table>
- </div>
-</section>
+@include('dashboard.partials.jobs-list')
 
 {{-- Applications --}}
 <section id="applications" class="mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">

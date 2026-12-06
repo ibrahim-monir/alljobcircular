@@ -39,16 +39,15 @@
   'globe' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z',
   'logout' => 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10',
  ];
+  $primaryNav = [__('Dashboard'), route('dashboard'), 'home', request()->routeIs('dashboard'), 0];
  if ($dashRole === 'admin') {
   $pendingJobsBadge = \App\Models\Job::where('status', 'pending')->count();
+  $pendingReportsBadge = \App\Models\JobReport::where('status', 'pending')->count();
   $unreadBadge = \App\Models\ContactMessage::where('is_read', false)->count();
   $navGroups = [
-   __('Overview') => [
-    [__('Dashboard'), route('dashboard'), 'home', request()->routeIs('dashboard'), 0],
-    [__('Analytics'), route('admin.analytics.index'), 'chart', request()->routeIs('admin.analytics.*'), 0],
-   ],
    __('Jobs') => [
-    [__('Manage Job Circulars'), route('dashboard').'#jobs', 'briefcase', false, $pendingJobsBadge],
+    [__('Manage Job Circulars'), route('admin.jobs.index'), 'briefcase', request()->routeIs('admin.jobs.index'), $pendingJobsBadge],
+    [__('Job Reports'), route('admin.job-reports.index'), 'inbox', request()->routeIs('admin.job-reports.*'), $pendingReportsBadge],
     [__('Post a Job'), route('jobs.create'), 'plus', request()->routeIs('jobs.create'), 0],
     [__('Categories & Locations'), route('admin.catalog.index'), 'tag', request()->routeIs('admin.catalog.*'), 0],
    ],
@@ -64,14 +63,13 @@
     [__('Homepage Settings'), route('admin.site-settings.edit'), 'layout', request()->routeIs('admin.site-settings.*'), 0],
    ],
    __('System') => [
+    [__('Analytics'), route('admin.analytics.index'), 'chart', request()->routeIs('admin.analytics.*'), 0],
     [__('Audit Logs'), route('admin.audit-logs.index'), 'shield', request()->routeIs('admin.audit-logs.*'), 0],
+    [__('Backup & Restore'), route('admin.backups.index'), 'doc', request()->routeIs('admin.backups.*'), 0],
    ],
   ];
  } elseif ($dashRole === 'employer') {
   $navGroups = [
-   __('Overview') => [
-    [__('Dashboard'), route('dashboard'), 'home', request()->routeIs('dashboard'), 0],
-   ],
    __('Hiring') => [
     [__('Post a Job'), route('jobs.create'), 'plus', request()->routeIs('jobs.create'), 0],
     [__('Candidates'), route('job-seekers.index'), 'search', request()->routeIs('job-seekers.*'), 0],
@@ -79,9 +77,6 @@
   ];
  } else {
   $navGroups = [
-   __('Overview') => [
-    [__('Dashboard'), route('dashboard'), 'home', request()->routeIs('dashboard'), 0],
-   ],
    __('Jobs') => [
     [__('Find jobs'), route('jobs.index'), 'search', false, 0],
     [__('Companies'), route('companies.index'), 'briefcase', false, 0],
@@ -89,6 +84,7 @@
    ],
   ];
  }
+  [$primaryLabel, $primaryUrl, $primaryIcon, $primaryActive] = $primaryNav;
  $roleLabel = ['admin' => __('Administrator'), 'employer' => __('Company'), 'job_seeker' => __('Candidate')][$dashRole] ?? '';
  $initials = collect(explode(' ', trim($dashUser?->name ?? 'U')))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
 @endphp
@@ -116,21 +112,37 @@
   </a>
 
   <nav class="dash-scroll relative flex-1 overflow-y-auto px-3 pb-4" aria-label="{{ __('Dashboard navigation') }}">
+   <a href="{{ $primaryUrl }}" @if($primaryActive) aria-current="page" @endif
+      class="group relative mt-3 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition {{ $primaryActive ? 'bg-white/10 text-white shadow-inner shadow-white/5' : 'text-indigo-200/80 hover:bg-white/5 hover:text-white' }}">
+    @if($primaryActive)<span class="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-emerald-300"></span>@endif
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-[18px] w-[18px] shrink-0 {{ $primaryActive ? 'text-emerald-300' : 'text-indigo-300/70 group-hover:text-indigo-100' }}"><path d="{{ $ico[$primaryIcon] }}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="flex-1 truncate">{{ $primaryLabel }}</span>
+   </a>
    @foreach($navGroups as $group => $items)
-    <p class="mt-4 px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-300/60">{{ $group }}</p>
-    <ul class="space-y-0.5">
-     @foreach($items as [$label, $url, $icon, $active, $badge])
-      <li>
-       <a href="{{ $url }}" @if($active) aria-current="page" @endif
-          class="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ $active ? 'bg-white/10 text-white shadow-inner shadow-white/5' : 'text-indigo-200/80 hover:bg-white/5 hover:text-white' }}">
-        @if($active)<span class="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-emerald-300"></span>@endif
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-[18px] w-[18px] shrink-0 {{ $active ? 'text-emerald-300' : 'text-indigo-300/70 group-hover:text-indigo-100' }}"><path d="{{ $ico[$icon] }}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="flex-1 truncate">{{ $label }}</span>
-        @if($badge > 0)<span class="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ $badge }}</span>@endif
-       </a>
-      </li>
-     @endforeach
-    </ul>
+    @php
+     $groupIsActive = collect($items)->contains(fn ($item) => $item[3]);
+     $submenuId = 'nav-submenu-'.$loop->index;
+    @endphp
+    <div class="mt-3" data-nav-group data-active="{{ $groupIsActive ? 'true' : 'false' }}">
+     <button type="button" aria-expanded="true" aria-controls="{{ $submenuId }}" data-nav-group-toggle
+      class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-[0.18em] transition {{ $groupIsActive ? 'text-emerald-200' : 'text-indigo-300/60 hover:bg-white/5 hover:text-indigo-100' }}">
+      <span class="flex-1">{{ $group }}</span>
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" data-nav-chevron class="h-4 w-4 shrink-0 transition-transform"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+     </button>
+     <ul id="{{ $submenuId }}" data-nav-submenu class="ml-3 space-y-0.5 border-l border-white/10 pl-2">
+      @foreach($items as [$label, $url, $icon, $active, $badge])
+       <li>
+        <a href="{{ $url }}" @if($active) aria-current="page" @endif
+           class="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ $active ? 'bg-white/10 text-white shadow-inner shadow-white/5' : 'text-indigo-200/80 hover:bg-white/5 hover:text-white' }}">
+         @if($active)<span class="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-emerald-300"></span>@endif
+         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-[18px] w-[18px] shrink-0 {{ $active ? 'text-emerald-300' : 'text-indigo-300/70 group-hover:text-indigo-100' }}"><path d="{{ $ico[$icon] }}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+         <span class="flex-1 truncate">{{ $label }}</span>
+         @if($badge > 0)<span class="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ $badge }}</span>@endif
+        </a>
+       </li>
+      @endforeach
+     </ul>
+    </div>
    @endforeach
   </nav>
 
@@ -194,6 +206,18 @@
   document.getElementById('dash-overlay').classList.toggle('hidden', !open);
  }
  document.addEventListener('keydown', e => { if (e.key === 'Escape') dashToggle(false); });
+ document.querySelectorAll('[data-nav-group]').forEach(group => {
+  const button = group.querySelector('[data-nav-group-toggle]');
+  const submenu = group.querySelector('[data-nav-submenu]');
+  const chevron = group.querySelector('[data-nav-chevron]');
+  const setOpen = open => {
+   button.setAttribute('aria-expanded', String(open));
+   submenu.hidden = !open;
+   chevron.classList.toggle('rotate-180', open);
+  };
+  if (group.dataset.active !== 'true') setOpen(false);
+  button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+ });
 </script>
 </body>
 </html>

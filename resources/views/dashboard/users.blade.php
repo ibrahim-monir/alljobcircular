@@ -30,7 +30,20 @@
                 <tbody>
                     @forelse($users as $user)
                         <tr class="border-t">
-                            <td class="p-3">{{ $user->name }}<div class="text-slate-500">{{ $user->email }}</div>@if($user->company_name)<div class="text-slate-500">{{ $user->company_name }}</div>@endif</td>
+                            <td class="p-3">
+                                <div class="flex items-center gap-3">
+                                    @if($user->profile_photo_path)
+                                        <img src="{{ route('profile.photo', $user) }}" alt="" loading="lazy" class="h-10 w-10 shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-200">
+                                    @else
+                                        <span aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}</span>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <div class="font-semibold">{{ $user->name }}</div>
+                                        <div class="text-slate-500">{{ $user->email }}</div>
+                                        @if($user->company_name)<div class="text-slate-500">{{ $user->company_name }}</div>@endif
+                                    </div>
+                                </div>
+                            </td>
                             <td class="p-3">{{ __(ucfirst(str_replace('_', ' ', $user->role))) }}</td>
                             <td class="p-3">{{ $user->created_at->translatedFormat('d M Y') }}</td>
                             <td class="p-3"><span class="rounded-full px-3 py-1 {{ $user->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">{{ $user->is_active ? __('Active') : __('Inactive') }}</span></td>
