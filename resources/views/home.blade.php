@@ -1,19 +1,21 @@
 @extends('layouts.app')
 @section('title', __('Find your next career').' | Job Khobor')
 @section('content')
-<section class="relative overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#f4f6ff] to-[#fbf7ef] text-slate-900">
- <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_0%,rgba(47,63,181,0.13),transparent_45%),radial-gradient(ellipse_at_0%_100%,rgba(126,224,184,0.28),transparent_45%)]"></div>
- <div aria-hidden="true" class="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(rgba(47,63,181,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(47,63,181,.05)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(180deg,#000,transparent_85%)]"></div>
- <div class="container relative mx-auto grid gap-7 px-4 py-14 sm:py-16 lg:py-20 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+<section class="relative isolate overflow-hidden bg-[#0b1340] text-white">
+ <img src="https://images.unsplash.com/photo-1748353671829-f64d0aa1bc51?ixlib=rb-4.1.0&q=70&fm=jpg&crop=entropy&cs=srgb&w=1920&auto=format" alt="" aria-hidden="true" fetchpriority="high" decoding="async" class="absolute inset-0 -z-20 h-full w-full object-cover object-center">
+ <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#0b1340] via-[#0b1340]/90 to-[#16205c]/60"></div>
+ <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-[#0b1340]/80 via-transparent to-[#0b1340]/40"></div>
+ <div aria-hidden="true" class="pointer-events-none absolute -left-32 bottom-0 -z-10 h-80 w-80 rounded-full bg-emerald-400/20 blur-3xl"></div>
+ <div class="container relative mx-auto grid gap-8 px-4 py-16 sm:py-20 lg:py-24 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
   <div class="min-w-0">
-   <p class="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3.5 py-1.5 text-xs font-bold uppercase tracking-[.14em] text-blue-800"><span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,.2)]"></span>{{ $settings->localized('hero_eyebrow') }}</p>
-   <h1 class="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">{{ $settings->localized('hero_title') }}</h1>
-   <p class="mt-3 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">{{ $settings->localized('hero_subtitle') }}</p>
+   <p class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[.14em] text-emerald-200 backdrop-blur"><span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,.2)]"></span>{{ $settings->localized('hero_eyebrow') }}</p>
+   <h1 class="mt-5 max-w-3xl text-4xl font-black leading-[1.05] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl">{{ $settings->localized('hero_title') }}</h1>
+   <p class="mt-4 max-w-2xl text-base leading-7 text-indigo-100/90 sm:text-lg">{{ $settings->localized('hero_subtitle') }}</p>
 
    <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
     @foreach($stats as $stat)
-    <article class="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/80 p-3 backdrop-blur transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-950/5">
-     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-800 text-white">
+    <article class="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white/15">
+     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-300 text-[#16205c]">
       @if($loop->index === 0)
        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5"><rect x="3.5" y="7.5" width="17" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 7.5V5.8A1.8 1.8 0 0 1 9.8 4h4.4A1.8 1.8 0 0 1 16 5.8v1.7M3.5 12h17M10 12v2h4v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       @elseif($loop->index === 1)
@@ -25,14 +27,14 @@
       @endif
      </span>
      <div class="min-w-0">
-      <p class="text-xl font-black leading-none tracking-tight text-[#16205c] sm:text-2xl">{{ $stat[0] }}</p>
-      <p class="mt-1 line-clamp-2 text-[11px] font-bold uppercase leading-tight tracking-wide text-slate-500" title="{{ $stat[1] }}">{{ $stat[1] }}</p>
+      <p class="text-xl font-black leading-none tracking-tight text-white sm:text-2xl">{{ $stat[0] }}</p>
+      <p class="mt-1 line-clamp-2 text-[11px] font-bold uppercase leading-tight tracking-wide text-indigo-200" title="{{ $stat[1] }}">{{ $stat[1] }}</p>
      </div>
     </article>
     @endforeach
    </div>
 
-   <form action="{{ route('jobs.index') }}" class="mt-6 grid gap-2 rounded-2xl bg-[#16205c] p-2.5 shadow-xl shadow-blue-950/25 sm:grid-cols-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+   <form action="{{ route('jobs.index') }}" class="mt-7 grid gap-2 rounded-2xl bg-white/10 p-2.5 shadow-2xl shadow-black/30 ring-1 ring-white/20 backdrop-blur-md sm:grid-cols-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
     <label class="relative min-w-0 sm:col-span-2 md:col-span-1">
      <span class="sr-only">{{ __('Search by job title or company') }}</span>
      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m21 21-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -61,16 +63,16 @@
     </button>
    </form>
 
-   <p class="mt-5 text-xs font-bold uppercase tracking-wider text-slate-500">{{ __('Jobs by division') }}</p>
+   <p class="mt-6 text-xs font-bold uppercase tracking-wider text-indigo-200">{{ __('Jobs by division') }}</p>
    <div class="mt-2 flex flex-wrap gap-2">
     @foreach($divisionCounts as $division => $count)
-    <a href="{{ route('jobs.index', ['location' => $division]) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 transition hover:border-blue-700 hover:text-blue-800">{{ __($division) }} <span class="rounded-full bg-blue-50 px-2 text-[11px] font-bold text-blue-800">{{ $count }}</span></a>
+    <a href="{{ route('jobs.index', ['location' => $division]) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur transition hover:border-emerald-300 hover:bg-white/20">{{ __($division) }} <span class="rounded-full bg-white/15 px-2 text-[11px] font-bold text-emerald-200">{{ $count }}</span></a>
     @endforeach
-    <a href="{{ route('jobs.index', ['type' => 'Remote']) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:border-blue-700 hover:text-blue-800"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" stroke="currentColor" stroke-width="1.8"/></svg>{{ __('Remote') }}</a>
+    <a href="{{ route('jobs.index', ['type' => 'Remote']) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-white/30 px-3 py-1.5 text-sm font-semibold text-white transition hover:border-emerald-300 hover:bg-white/10"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-4 w-4"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" stroke="currentColor" stroke-width="1.8"/></svg>{{ __('Remote') }}</a>
    </div>
   </div>
 
-  <aside class="relative flex flex-col overflow-hidden rounded-2xl bg-[#16205c] p-5 text-white shadow-xl shadow-blue-950/25">
+  <aside class="relative flex flex-col overflow-hidden rounded-2xl bg-[#0b1340]/75 p-5 text-white shadow-2xl shadow-black/30 ring-1 ring-white/15 backdrop-blur-md">
    <span aria-hidden="true" class="absolute -right-14 -top-14 h-40 w-40 rounded-full bg-rose-400/10"></span>
    @php
     $deadlineIsToday = $todayDeadlineJobs->isNotEmpty();
@@ -121,6 +123,7 @@
    <a href="{{ route('jobs.index', ['deadline_within' => $deadlineIsToday ? 1 : 7, 'sort' => 'deadline']) }}" class="relative mt-auto block rounded-xl bg-emerald-300 py-2.5 text-center text-sm font-bold text-[#16205c] transition hover:bg-emerald-400">{{ __('View all') }} →</a>
   </aside>
  </div>
+ <a href="https://unsplash.com/photos/k4GxCWVO6eo?utm_source=jobkhobor&utm_medium=referral" target="_blank" rel="noopener nofollow" class="absolute bottom-2 right-3 text-[10px] text-white/40 hover:text-white/70">Photo: Serzill Hasan / Unsplash</a>
 </section>
 
 {{-- ===== Trust bar ===== --}}
