@@ -75,7 +75,7 @@ class JobController extends Controller
             [__('Internship'), route('jobs.index', ['type' => 'Internship']), (int) ($typeTotals['Internship'] ?? 0), false],
             [__('Part-time'), route('jobs.index', ['type' => 'Part-time']), (int) ($typeTotals['Part-time'] ?? 0), false],
             [__('Contract'), route('jobs.index', ['type' => 'Contract']), (int) ($typeTotals['Contract'] ?? 0), false],
-            [__('Employer list'), route('companies.index'), $companyCount, false],
+            [__('Companies'), route('companies.index'), $companyCount, false],
         ];
         $locations = Location::whereNull('parent_id')->orderBy('name')->pluck('name');
         $articles = Article::published()->latest('published_at')->take(3)->get();
@@ -93,11 +93,18 @@ class JobController extends Controller
             ->take(15)
             ->get();
 
+        $latestUpdates = \App\Models\JobUpdate::query()
+            ->with('job:id,title,slug,company_name')
+            ->whereHas('job', fn ($q) => $q->where('status', 'published'))
+            ->latest()
+            ->take(6)
+            ->get();
+
         $homeTopAds = Advertisement::activeAt('home_top')->orderBy('id')->take(1)->get();
         $homeInlineAds = Advertisement::activeAt('home_inline')->orderBy('id')->take(2)->get();
         $settings = SiteSetting::current();
 
-        return view('home', compact('jobs', 'featured', 'savedJobIds', 'categories', 'categoryCounts', 'companies', 'stats', 'homeTopAds', 'homeInlineAds', 'settings', 'quickLinks', 'divisionCounts', 'locations', 'closingSoon', 'todayDeadlineJobs', 'articles'));
+        return view('home', compact('jobs', 'featured', 'savedJobIds', 'categories', 'categoryCounts', 'companies', 'stats', 'homeTopAds', 'homeInlineAds', 'settings', 'quickLinks', 'divisionCounts', 'locations', 'closingSoon', 'todayDeadlineJobs', 'articles', 'latestUpdates'));
     }
 
     public function index(JobSearchRequest $request)

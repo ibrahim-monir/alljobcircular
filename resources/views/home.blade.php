@@ -122,6 +122,44 @@
   </aside>
  </div>
 </section>
+
+{{-- ===== Trust bar ===== --}}
+<section class="border-b border-slate-100 bg-white">
+ <div class="container mx-auto grid grid-cols-2 gap-x-4 gap-y-5 px-4 py-6 lg:grid-cols-4">
+  @foreach([
+   [__('Official circulars'), __('Collected from government and company notices'), 'M9 12l2 2 4-4M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z', 'bg-emerald-50 text-emerald-700'],
+   [__('Updated every day'), __('New jobs and deadlines checked daily'), 'M12 7v5l3 2M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9z', 'bg-blue-50 text-blue-700'],
+   [__('100% free for candidates'), __('Never pay anyone to apply for a job'), 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', 'bg-amber-50 text-amber-700'],
+   [__('Bangla & English'), __('Read every page in your language'), 'M3 5h12M9 3v2m1.5 0c-1 5-4 9-7.5 11m3-6c1.5 2.5 4 4.5 7 5.5M13 21l4.5-10L22 21m-7.5-3h6', 'bg-violet-50 text-violet-700'],
+  ] as [$title, $text, $path, $tone])
+   <div class="flex items-start gap-3">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {{ $tone }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="h-5 w-5"><path d="{{ $path }}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="min-w-0">
+     <span class="block text-sm font-bold text-slate-900">{{ $title }}</span>
+     <span class="mt-0.5 block text-xs leading-5 text-slate-500">{{ $text }}</span>
+    </span>
+   </div>
+  @endforeach
+ </div>
+</section>
+
+{{-- ===== Quick browse ===== --}}
+<section class="bg-slate-50/70">
+ <div class="container mx-auto px-4 py-10">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+   <h2 class="text-lg font-black tracking-tight text-slate-950">{{ __('Browse jobs quickly') }}</h2>
+   <a href="{{ route('jobs.archive') }}" class="text-sm font-bold text-blue-700 hover:text-blue-800">{{ __('Expired circular archive') }} →</a>
+  </div>
+  <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+   @foreach(collect($quickLinks)->filter(fn ($link) => $link[2] > 0 || $link[3]) as [$label, $url, $count, $highlight])
+    <a href="{{ $url }}" class="group flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-sm font-semibold transition hover:-translate-y-0.5 hover:shadow-md {{ $highlight ? 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:border-emerald-400' : 'border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:text-blue-800' }}">
+     <span class="truncate">{{ $label }}</span>
+     <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold {{ $highlight ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-800' }}">{{ $count }}</span>
+    </a>
+   @endforeach
+  </div>
+ </div>
+</section>
 @php
  $catIcons = [
   'bank' => ['M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z', 'from-amber-400 to-orange-500'],
@@ -177,7 +215,81 @@
  </div>
 </section>
 
+{{-- ===== Closing soon + circular updates ===== --}}
+@php $latestUpdates = $latestUpdates ?? collect(); @endphp
+<section class="bg-white">
+ <div class="container mx-auto grid gap-6 px-4 pb-16 lg:grid-cols-2">
+  {{-- Closing soon --}}
+  <div class="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+   <div class="flex items-start justify-between gap-3">
+    <div>
+     <p class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.14em] text-rose-600"><span class="h-2 w-2 rounded-full bg-rose-500"></span>{{ __('Apply before it closes') }}</p>
+     <h2 class="mt-1.5 text-2xl font-black tracking-tight text-slate-950">{{ __('Closing this week') }}</h2>
+    </div>
+    <a href="{{ route('jobs.index', ['deadline_within' => 7, 'sort' => 'deadline']) }}" class="shrink-0 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-blue-700 hover:text-blue-700">{{ __('View all') }} →</a>
+   </div>
+   <ul class="mt-4 divide-y divide-slate-100">
+    @forelse($closingSoon->take(6) as $job)
+     @php $days = (int) now()->startOfDay()->diffInDays($job->deadline->copy()->startOfDay(), false); @endphp
+     <li>
+      <a href="{{ route('jobs.show', $job) }}" class="group flex items-center gap-3 py-3">
+       <span class="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl {{ $days <= 0 ? 'bg-rose-50 text-rose-700' : ($days === 1 ? 'bg-amber-50 text-amber-700' : 'bg-slate-50 text-slate-700') }}">
+        <span class="text-base font-black leading-none">{{ $job->deadline->format('d') }}</span>
+        <span class="mt-0.5 text-[10px] font-bold uppercase">{{ $job->deadline->translatedFormat('M') }}</span>
+       </span>
+       <span class="min-w-0 flex-1">
+        <span class="block truncate text-sm font-bold text-slate-900 group-hover:text-blue-700">{{ $job->title }}</span>
+        <span class="mt-0.5 block truncate text-xs text-slate-500">{{ $job->company_name }}@if($job->location_label) · {{ $job->location_label }}@endif</span>
+       </span>
+       <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ $days <= 0 ? 'bg-rose-500 text-white' : ($days === 1 ? 'bg-amber-300 text-amber-950' : 'bg-slate-100 text-slate-600') }}">
+        {{ $days <= 0 ? __('Today') : ($days === 1 ? __('Tomorrow') : __(':count days left', ['count' => $days])) }}
+       </span>
+      </a>
+     </li>
+    @empty
+     <li class="py-6 text-sm text-slate-500">{{ __('No jobs are closing this week.') }}</li>
+    @endforelse
+   </ul>
+  </div>
+
+  {{-- Circular updates --}}
+  <div class="flex flex-col rounded-3xl border border-slate-200 bg-gradient-to-b from-[#f4f6ff] to-white p-5 shadow-sm sm:p-6">
+   <div class="flex items-start justify-between gap-3">
+    <div>
+     <p class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.14em] text-blue-700"><span class="h-2 w-2 rounded-full bg-blue-600"></span>{{ __('Admit card · Exam · Result') }}</p>
+     <h2 class="mt-1.5 text-2xl font-black tracking-tight text-slate-950">{{ __('Latest circular updates') }}</h2>
+    </div>
+    <a href="{{ route('updates.index') }}" class="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-blue-700 hover:text-blue-700">{{ __('View all') }} →</a>
+   </div>
+   <ul class="mt-4 divide-y divide-slate-200/70">
+    @forelse($latestUpdates as $update)
+     <li>
+      <a href="{{ route('jobs.show', $update->job->slug) }}#updates" class="group flex items-start gap-3 py-3">
+       <span class="mt-0.5 shrink-0 rounded-md px-2 py-1 text-[11px] font-bold ring-1 ring-inset {{ $update->badgeClass() }}">{{ $update->typeLabel() }}</span>
+       <span class="min-w-0 flex-1">
+        <span class="line-clamp-2 text-sm font-bold text-slate-900 group-hover:text-blue-700">{{ $update->title }}</span>
+        <span class="mt-0.5 block truncate text-xs text-slate-500">{{ $update->job->company_name }}@if($update->event_date) · {{ $update->event_date->translatedFormat('d M Y') }}@endif</span>
+       </span>
+      </a>
+     </li>
+    @empty
+     <li class="py-4">
+      <p class="text-sm leading-6 text-slate-500">{{ __('Admit card, exam date and result notices will appear here as soon as they are published.') }}</p>
+      <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+       @foreach(\App\Models\JobUpdate::TYPES as $typeKey => $typeName)
+        <a href="{{ route('updates.index', ['type' => $typeKey]) }}" class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-blue-300 hover:text-blue-700">{{ __($typeName) }} <span aria-hidden="true" class="text-slate-400">→</span></a>
+       @endforeach
+      </div>
+     </li>
+    @endforelse
+   </ul>
+   <p class="mt-auto rounded-xl bg-white/80 px-4 py-3 text-xs leading-5 text-slate-600 ring-1 ring-slate-200">{{ __('Tip: save a job and follow its admit card, exam date and result updates from your dashboard.') }}</p>
+  </div>
+ </div>
+</section>
+
 {{-- ===== Featured jobs ===== --}}
+@if($featured->isNotEmpty())
 <section class="relative overflow-hidden bg-[#f4f6ff]">
  <div aria-hidden="true" class="pointer-events-none absolute -right-40 top-10 h-96 w-96 rounded-full bg-blue-200/40 blur-3xl"></div>
  <div class="container relative mx-auto px-4 py-16">
@@ -197,6 +309,7 @@
   </div>
  </div>
 </section>
+@endif
 
 @include('ads.banners', ['ads' => $homeTopAds])
 
@@ -324,6 +437,40 @@
   </div>
  </div>
 </section>
+
+{{-- ===== FAQ ===== --}}
+@php
+ $faqs = [
+  [__('Is Job Khobor free for job seekers?'), __('Yes. Searching circulars, creating a profile, saving jobs and applying through Job Khobor is completely free. We never ask candidates for money.')],
+  [__('Where do the government job circulars come from?'), __('Government circulars are taken from notices published by the hiring office, ministry or department. Always check the official notice and apply only through the official link, such as Teletalk, given in the circular.')],
+  [__('How do I apply for a job?'), __('Open the job and read the circular. Government jobs are applied for through the official link shown on the page. For private jobs you can apply on Job Khobor with your saved profile and CV, or follow the instructions in the circular.')],
+  [__('Where can I find admit cards, exam dates and results?'), __('The Updates page lists the latest admit card, seat plan, exam date and result notices. Each notice is also shown on its own job page.')],
+  [__('How can a company post a job?'), __('Create a company account, add your company and verify its phone number, then post the job. Every post is reviewed before it is published.')],
+  [__('Someone asked me to pay money for a job. What should I do?'), __('Do not pay. Genuine employers do not take money for jobs outside the official application fee. Report the job from its page or contact us.')],
+ ];
+@endphp
+<section class="border-t border-slate-100 bg-white">
+ <div class="container mx-auto grid gap-10 px-4 py-16 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+  <div>
+   <p class="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-blue-700"><span class="h-px w-6 bg-blue-700"></span>{{ __('FAQ') }}</p>
+   <h2 class="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{{ __('Frequently asked questions') }}</h2>
+   <p class="mt-3 max-w-md text-slate-500">{{ __('Quick answers about finding and applying for jobs on Job Khobor.') }}</p>
+   <a href="{{ route('contact') }}" class="mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-800 transition hover:border-blue-700 hover:text-blue-700">{{ __('Still have a question? Contact us') }} →</a>
+  </div>
+  <div class="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+   @foreach($faqs as [$q, $a])
+    <details class="group px-5 py-1" @if($loop->first) open @endif>
+     <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-left font-bold text-slate-900 [&::-webkit-details-marker]:hidden">
+      {{ $q }}
+      <span aria-hidden="true" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition group-open:rotate-45 group-open:bg-blue-700 group-open:text-white">+</span>
+     </summary>
+     <p class="pb-4 text-sm leading-6 text-slate-600">{{ $a }}</p>
+    </details>
+   @endforeach
+  </div>
+ </div>
+</section>
+<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => collect($faqs)->map(fn ($f) => ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]])->all()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
 
 {{-- ===== Career articles ===== --}}
 @if($articles->isNotEmpty())
