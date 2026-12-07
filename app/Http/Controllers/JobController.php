@@ -47,9 +47,15 @@ class JobController extends Controller
             ->orderByDesc('published_jobs_count')
             ->take(6)
             ->get();
-        $companyCount = User::where('role', 'employer')
-            ->where('is_active', true)
-            ->whereHas('jobs', fn ($query) => $query->published())
+        // Hiring companies = distinct companies behind the currently published jobs.
+        // Jobs posted under a company record count by company_id; older jobs by company name.
+        $companyCount = Job::published()
+            ->get(['company_id', 'company_name'])
+            ->map(fn ($job) => $job->company_id
+                ? 'id:'.$job->company_id
+                : 'name:'.Str::lower(trim((string) $job->company_name)))
+            ->reject(fn ($key) => $key === 'name:')
+            ->unique()
             ->count();
         $stats = [
             [Job::published()->count(), __('Active jobs')],
