@@ -50,7 +50,9 @@
 
  {{-- Post --}}
  <p class="mt-3 line-clamp-2 min-h-[2.5rem] text-[13px] leading-5 text-slate-600 sm:text-sm" title="{{ $job->title }}">{{ $job->title }}</p>
- <div class="mt-2">@include('jobs._badges', ['job' => $job])</div>
+ @if($job->urgent || $job->verified || $job->is_expiring_soon)
+  <div class="mt-2">@include('jobs._badges', ['job' => $job, 'hideFeatured' => true])</div>
+ @endif
  @if($job->relationLoaded('latestUpdate') && $job->latestUpdate?->created_at->gt(now()->subDays(14)))
   <a href="{{ route('jobs.show', $job->slug) }}#updates" class="relative z-10 mt-2 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 {{ $job->latestUpdate->badgeClass() }}">{{ __('New') }}: {{ $job->latestUpdate->typeLabel() }}</a>
  @endif

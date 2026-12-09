@@ -22,8 +22,9 @@ class JobController extends Controller
 {
     public function home()
     {
-        $jobs = Job::published()->latest()->take(8)->get();
-        $featured = Job::published()->where('featured', true)->latest()->take(8)->get();
+        $logoRelations = ['company:id,type,logo_path,updated_at', 'employer:id,role,company_logo_path'];
+        $jobs = Job::published()->with($logoRelations)->latest()->take(8)->get();
+        $featured = Job::published()->with($logoRelations)->where('featured', true)->latest()->take(8)->get();
         $savedJobIds = [];
         if (auth()->check() && auth()->user()->role === 'job_seeker') {
             $listedJobIds = $jobs->modelKeys();
@@ -253,7 +254,25 @@ class JobController extends Controller
             return Storage::disk('local')->download($job->circular_file_path, $name);
         }
 
-        return Storage::disk('local')->response($job->circular_file_path, $name);
+        $extension = strtolower(pathinfo($job->circular_file_path, PATHINFO_EXTENSION));
+        $mimeType = match ($extension) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'application/octet-stream',
+        };
+
+        return Storage::disk('local')->response(
+            $job->circular_file_path,
+            $name,
+            [
+                'Content-Type' => $mimeType,
+                'Cache-Control' => 'public, max-age=3600',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+            'inline'
+        );
     }
 
     public function create()

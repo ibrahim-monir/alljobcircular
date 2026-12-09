@@ -14,6 +14,32 @@ class AdvancedJobSearchTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_advanced_filters_are_collapsed_by_default_on_jobs_and_archive_pages(): void
+    {
+        foreach ([route('jobs.index'), route('jobs.archive')] as $url) {
+            $response = $this->get($url)->assertOk()->assertSee('<details', false);
+            $this->assertDoesNotMatchRegularExpression('/<details\b[^>]*\bopen(?:\s|=|>)/i', $response->getContent());
+        }
+
+        $this->get(route('jobs.index'))
+            ->assertOk()
+            ->assertSee('id="job-filters"', false)
+            ->assertSee('form="job-filters"', false);
+    }
+
+    public function test_featured_archive_card_does_not_repeat_the_featured_badge_under_the_title(): void
+    {
+        $employer = $this->user('employer');
+        $company = $this->company($employer, 'Featured archive company', 'private');
+        $this->job($employer, $company, ['featured' => true]);
+
+        $this->get(route('jobs.index'))
+            ->assertOk()
+            ->assertSee('title="Featured">★ Featured', false)
+            ->assertDontSee('px-2.5 py-1 text-xs font-semibold text-amber-800', false)
+            ->assertDontSee('<div class="mt-2"><div class="flex flex-wrap gap-2"></div></div>', false);
+    }
+
     public function test_advanced_filters_match_job_company_location_salary_and_deadline(): void
     {
         $employer = $this->user('employer');

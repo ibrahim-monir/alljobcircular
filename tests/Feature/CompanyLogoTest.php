@@ -37,8 +37,18 @@ class CompanyLogoTest extends TestCase
         $this->assertNotNull($first);
         Storage::disk('local')->assertExists($first);
         $this->get(route('company-logos.show', $company))->assertOk();
+        $this->get(route('home'))->assertOk()->assertSee(route('company-logos.show', $company), false);
         $this->get(route('jobs.index'))->assertSee(route('company-logos.show', $company), false);
         $this->get(route('jobs.show', $job))->assertSee(route('company-logos.show', $company), false);
+
+        $archivedJob = $job->replicate();
+        $archivedJob->slug = 'archived-'.Str::random(8);
+        $archivedJob->status = 'expired';
+        $archivedJob->deadline = now()->subDay()->toDateString();
+        $archivedJob->save();
+        $this->get(route('jobs.archive'))
+            ->assertOk()
+            ->assertSee(route('company-logos.show', $company), false);
 
         $this->actingAs($admin)->put(route('my-companies.update', $company), [
             'name' => 'DC Office Feni', 'type' => 'government',

@@ -4,15 +4,17 @@
     $suggestionListId = $suggestionListId ?? 'job-filter-suggestions';
     $defaultSort = $archiveSearch ? 'deadline' : 'featured';
 @endphp
-<form method="GET" action="{{ $searchAction ?? route('jobs.index') }}" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+<form id="{{ $archiveSearch ? 'archive-job-filters' : 'job-filters' }}" method="GET" action="{{ $searchAction ?? route('jobs.index') }}" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
     <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <div>
-            <h2 class="text-lg font-bold text-slate-900">{{ __('Advanced job search') }}</h2>
-            <p class="text-sm text-slate-500">{{ __('Combine filters to narrow down matching listings.') }}</p>
-        </div>
-        <a href="{{ $searchAction ?? route('jobs.index') }}" class="text-sm font-semibold text-blue-700 hover:underline">{{ __('Clear filters') }}</a>
-    </div>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <details class="group min-w-0 flex-1">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3">
+                <span>
+                    <span class="block text-lg font-bold text-slate-900">{{ __('Advanced job search') }}</span>
+                    <span class="block text-sm text-slate-500">{{ __('Combine filters to narrow down matching listings.') }}</span>
+                </span>
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label class="text-sm font-medium text-slate-700 sm:col-span-2">
             {{ __('Job title or keyword') }}
             <input name="q" value="{{ $filters['q'] ?? '' }}" list="{{ $suggestionListId }}" data-job-suggestion-list="{{ $suggestionListId }}" data-suggestions-url="{{ route('jobs.suggestions') }}" autocomplete="off" placeholder="{{ __('Title, skill, or keyword') }}" class="mt-1 w-full rounded-lg border border-slate-300 text-sm focus:border-blue-600 focus:ring-blue-600">
@@ -106,8 +108,11 @@
                 <option value="deadline" @selected(($filters['sort'] ?? $defaultSort) === 'deadline')>{{ $archiveSearch ? __('Recently expired') : __('Deadline approaching') }}</option>
             </select>
         </label>
-    </div>
-    <div class="mt-4 flex flex-wrap gap-2">
-        <button class="rounded-lg bg-blue-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-900">{{ __('Search jobs') }}</button>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <button class="rounded-lg bg-blue-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-900">{{ __('Search jobs') }}</button>
+            </div>
+        </details>
+        <a href="{{ $searchAction ?? route('jobs.index') }}" class="shrink-0 text-sm font-semibold text-blue-700 hover:underline">{{ __('Clear filters') }}</a>
     </div>
 </form>

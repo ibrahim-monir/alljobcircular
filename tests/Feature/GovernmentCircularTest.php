@@ -132,7 +132,10 @@ class GovernmentCircularTest extends TestCase
             ->assertOk()
             ->assertSee('<iframe src="'.route('jobs.circular', $job), false);
 
-        $this->get(route('jobs.circular', $job))->assertOk()->assertHeader('content-disposition');
+        $preview = $this->get(route('jobs.circular', $job))->assertOk();
+        $preview->assertHeader('content-type', 'application/pdf');
+        $preview->assertHeader('x-content-type-options', 'nosniff');
+        $this->assertStringContainsString('inline', $preview->headers->get('content-disposition'));
         $download = $this->get(route('jobs.circular', ['job' => $job, 'download' => 1]))->assertOk();
         $this->assertStringContainsString('attachment', $download->headers->get('content-disposition'));
         $this->assertStringContainsString('-circular.pdf', $download->headers->get('content-disposition'));

@@ -1,10 +1,15 @@
 @php($savedJobIds = $savedJobIds ?? $savedFeaturedIds ?? [])
 @php($isSaved = in_array($job->id, $savedJobIds, true))
+@php($logoUrl = $job->displayLogoUrl())
 @php($avatarTone = ['from-blue-600 to-indigo-700', 'from-emerald-500 to-teal-600', 'from-amber-500 to-orange-600', 'from-rose-500 to-pink-600', 'from-violet-500 to-purple-700', 'from-sky-500 to-cyan-600'][crc32((string) $job->company_name) % 6])
 <article class="group flex min-h-36 flex-col relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.02] transition duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-950/[0.06]">
  <div class="flex flex-1 gap-4 p-5">
- <span class="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br {{ $avatarTone }} text-lg font-black text-white shadow-md shadow-slate-900/10">
-  {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($job->company_name, 0, 1)) }}
+ <span class="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl {{ $logoUrl ? 'bg-white ring-1 ring-slate-200' : 'bg-gradient-to-br '.$avatarTone.' text-white shadow-md shadow-slate-900/10' }} text-lg font-black">
+  @if($logoUrl)
+   <img src="{{ $logoUrl }}" alt="{{ $job->company_name }} {{ __('logo') }}" loading="lazy" class="h-full w-full object-contain p-1">
+  @else
+   {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($job->company_name, 0, 1)) }}
+  @endif
   @if($job->featured)
    <span class="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-white ring-2 ring-white" title="{{ __('Featured') }}"><span class="sr-only">{{ __('Featured') }}</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" class="h-3 w-3"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span>
   @endif
